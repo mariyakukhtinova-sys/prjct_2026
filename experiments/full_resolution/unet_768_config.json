@@ -1,0 +1,14 @@
+{
+  "name": "unet_768",
+  "models": {
+    "models/resolution_full_768/joint.pt": 1.0
+  },
+  "horizontal_flip": false,
+  "repair_gaps": true,
+  "door_shape": "contour",
+  "window_shape": "contour",
+  "weights_sha256": {
+    "models/resolution_full_768/joint.pt": "05b7991b9bf0fca58559000f75d37f0a4087179ac86b609d9da757f81ced9d12"
+  },
+  "validation_plans_sha256": "370ab1876243f0afca75e9b4f886046554e944353fc03a5e339d8c7bb5183f6a"
+}

@@ -1,4 +1,24 @@
+# Локальные данные, рабочие материалы и выходы запуска.
 /src/
+/archive/
 /plans_dataset.zip
+/output/
+/eval_s_out/
+/*_mask.png
+/*_geometry.json
+/*_overlay.png
+/*_review.json
+
+# Внешние веса, автономный архив и локальная сборка Raster2Seq.
+/models/raster2seq/
+/deliverables/ensemble_768/inference_bundle.zip
+/vendor/raster2seq/models/ops/build/
+
+# Окружение Python, кэш и временные файлы.
+/.venv/
+/venv/
+.DS_Store
 .ipynb_checkpoints/
 __pycache__/
+*.py[cod]
+*.tmp

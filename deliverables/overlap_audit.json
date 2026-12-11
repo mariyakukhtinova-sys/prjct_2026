@@ -1,0 +1,271 @@
+{
+  "matching": {
+    "png": "SHA-256 of original PNG bytes",
+    "decoded_rgb": "SHA-256 of size and decoded RGB pixel bytes after alpha compositing"
+  },
+  "training_pool_size": 4172,
+  "test_plans": 400,
+  "train_test_exact_matches": [
+    {
+      "train": "colorful_6296.png",
+      "test": "high_quality_5836.png",
+      "identical_png_bytes": true,
+      "identical_decoded_rgb": true,
+      "identical_decoded_masks": true
+    },
+    {
+      "train": "high_quality_architectural_1584.png",
+      "test": "high_quality_architectural_6081.png",
+      "identical_png_bytes": false,
+      "identical_decoded_rgb": true,
+      "identical_decoded_masks": true
+    }
+  ],
+  "val_test_exact_matches": [],
+  "test_internal_exact_duplicates": 0,
+  "similar_layout_candidates": {
+    "method": "64×64 wall and opening mask after cropping empty margins, cosine similarity over four rotations and their reflections",
+    "threshold": 0.94,
+    "used_train_test": {
+      "pairs": 25,
+      "test_plans": 17
+    },
+    "val_test": {
+      "pairs": 4,
+      "test_plans": 4
+    },
+    "train_test_pairs": [
+      {
+        "source": "high_quality_1742.png",
+        "test": "high_quality_1506.png",
+        "score": 0.9979633092880249,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1853.png",
+        "test": "high_quality_architectural_1841.png",
+        "score": 0.9957746863365173,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_1007.png",
+        "test": "high_quality_architectural_1444.png",
+        "score": 0.9934249520301819,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_3867.png",
+        "test": "high_quality_architectural_3868.png",
+        "score": 0.9923752546310425,
+        "mirrored": true,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1847.png",
+        "test": "high_quality_architectural_1841.png",
+        "score": 0.9920142889022827,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1902.png",
+        "test": "high_quality_architectural_1838.png",
+        "score": 0.9918843507766724,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1850.png",
+        "test": "high_quality_architectural_1841.png",
+        "score": 0.9917893409729004,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1858.png",
+        "test": "high_quality_architectural_1841.png",
+        "score": 0.9917201399803162,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1854.png",
+        "test": "high_quality_architectural_1838.png",
+        "score": 0.9913857579231262,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1836.png",
+        "test": "high_quality_architectural_1841.png",
+        "score": 0.9893043041229248,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1844.png",
+        "test": "high_quality_architectural_1837.png",
+        "score": 0.9880036115646362,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_7607.png",
+        "test": "high_quality_architectural_6259.png",
+        "score": 0.9878973960876465,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_8617.png",
+        "test": "high_quality_architectural_9198.png",
+        "score": 0.9866669178009033,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_12678.png",
+        "test": "colorful_13577.png",
+        "score": 0.985589861869812,
+        "mirrored": true,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_13334.png",
+        "test": "high_quality_architectural_1279.png",
+        "score": 0.9810929298400879,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_4914.png",
+        "test": "high_quality_architectural_5046.png",
+        "score": 0.978880763053894,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "colorful_3720.png",
+        "test": "colorful_13181.png",
+        "score": 0.977413535118103,
+        "mirrored": true,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_14272.png",
+        "test": "colorful_13502.png",
+        "score": 0.9580549597740173,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "colorful_3722.png",
+        "test": "colorful_13181.png",
+        "score": 0.9520738124847412,
+        "mirrored": true,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_2032.png",
+        "test": "high_quality_architectural_2037.png",
+        "score": 0.9514130353927612,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "colorful_4006.png",
+        "test": "colorful_13181.png",
+        "score": 0.9500867128372192,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "colorful_3721.png",
+        "test": "colorful_13181.png",
+        "score": 0.9494318962097168,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_11919.png",
+        "test": "high_quality_architectural_1754.png",
+        "score": 0.9442947506904602,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_10127.png",
+        "test": "colorful_12202.png",
+        "score": 0.9411801695823669,
+        "mirrored": true,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_13137.png",
+        "test": "colorful_11664.png",
+        "score": 0.940635621547699,
+        "mirrored": true,
+        "rotation": 0
+      }
+    ],
+    "val_test_pairs": [
+      {
+        "source": "high_quality_architectural_1846.png",
+        "test": "high_quality_architectural_1849.png",
+        "score": 0.993964433670044,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1848.png",
+        "test": "high_quality_architectural_1842.png",
+        "score": 0.9932209253311157,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "high_quality_architectural_1848.png",
+        "test": "high_quality_architectural_1845.png",
+        "score": 0.9876436591148376,
+        "mirrored": false,
+        "rotation": 0
+      },
+      {
+        "source": "colorful_14599.png",
+        "test": "colorful_11664.png",
+        "score": 0.9667103290557861,
+        "mirrored": true,
+        "rotation": 0
+      }
+    ]
+  },
+  "sensitivity_without_exact_match": {
+    "test_plans": 398,
+    "scorer": {
+      "name": "eval_s.py",
+      "sha256": "e415720263f2ae76e2462ce20c3e39355b1db19f253a797901ced77d11008f24",
+      "path": "experiments/eval_s.py"
+    },
+    "stage": "vec",
+    "excluded_plans": [
+      "high_quality_5836",
+      "high_quality_architectural_6081"
+    ],
+    "split_file": "deliverables/ensemble_768/test_without_exact_rgb_matches.json",
+    "results": {
+      "baseline": {
+        "S": 49.931642882950506
+      },
+      "legacy_ensemble": {
+        "S": 55.73131429517451
+      },
+      "ensemble": {
+        "S": 66.60342613496651
+      }
+    },
+    "metrics": "deliverables/ensemble_768/customer_test_metrics.json"
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "scorer": {
+    "name": "eval_s.py",
+    "sha256": "e415720263f2ae76e2462ce20c3e39355b1db19f253a797901ced77d11008f24",
+    "path": "experiments/eval_s.py"
+  },
+  "split": "test",
+  "ground_truth_masks": "src/plans_dataset/test/masks",
+  "credited_stage": "vec",
+  "rasterizer": "experiments/prepare_customer_masks.py",
+  "results": {
+    "baseline": {
+      "prediction_archive": "deliverables/ensemble_768/baseline_test_predictions.zip",
+      "prediction_sha256": "039e6a8068f8b1f12398437fc96cfc791e7f5912285a196da20cd2ec00f55260",
+      "all_plans": {
+        "S": 49.754905849325766,
+        "stage": "vec",
+        "plans": 400,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 49.754905849325766,
+            "miou4": 0.4933374619977391,
+            "iou_room": 0.6992719065994798,
+            "iou_wall": 0.5998059895078963,
+            "iou_door": 0.25822388761192755,
+            "iou_window": 0.4160480642716527,
+            "objf1_door": 0.42854077253218886,
+            "objf1_window": 0.4987930377334519,
+            "bf1_wall": 0.6399818349979289,
+            "bf1_room": 0.5196924460266984,
+            "rooms_R": 0.42179518365361224
+          },
+          {
+            "stage": "clean",
+            "final": false,
+            "S": 59.82673542154034,
+            "miou4": 0.6115279641315765,
+            "iou_room": 0.8964369625829992,
+            "iou_wall": 0.6524543227311803,
+            "iou_door": 0.38051203999537714,
+            "iou_window": 0.5167085312167491,
+            "objf1_door": 0.48298086606243706,
+            "objf1_window": 0.5046100174433092,
+            "bf1_wall": 0.7322032523579517,
+            "bf1_room": 0.6941717189333534,
+            "rooms_R": 0.5110678666991
+          },
+          {
+            "stage": "raw",
+            "final": false,
+            "S": 59.82673542154034,
+            "miou4": 0.6115279641315765,
+            "iou_room": 0.8964369625829992,
+            "iou_wall": 0.6524543227311803,
+            "iou_door": 0.38051203999537714,
+            "iou_window": 0.5167085312167491,
+            "objf1_door": 0.48298086606243706,
+            "objf1_window": 0.5046100174433092,
+            "bf1_wall": 0.7322032523579517,
+            "bf1_room": 0.6941717189333534,
+            "rooms_R": 0.5110678666991
+          }
+        ]
+      },
+      "without_exact_matches": {
+        "S": 49.931642882950506,
+        "stage": "vec",
+        "plans": 398,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 49.931642882950506,
+            "miou4": 0.4953874507912282,
+            "iou_room": 0.7005610632524899,
+            "iou_wall": 0.6007380143518315,
+            "iou_door": 0.25856651564215744,
+            "iou_window": 0.42168420991843397,
+            "objf1_door": 0.430363321799308,
+            "objf1_window": 0.5013456362937332,
+            "bf1_wall": 0.6404340024136645,
+            "bf1_room": 0.5205171948513121,
+            "rooms_R": 0.42356687898089174
+          }
+        ]
+      }
+    },
+    "legacy_ensemble": {
+      "prediction_archive": "archive/deliverables/test_predictions.zip",
+      "prediction_sha256": "e89dd7b0a210ee13002d67fdac358cd91e6b29588d93df220c1f31664b7d7fd9",
+      "all_plans": {
+        "S": 55.56937581378227,
+        "stage": "vec",
+        "plans": 400,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 55.56937581378227,
+            "miou4": 0.5410956218961954,
+            "iou_room": 0.7396409533275605,
+            "iou_wall": 0.593572892321205,
+            "iou_door": 0.36621210180635044,
+            "iou_window": 0.464956540129666,
+            "objf1_door": 0.5885651590881384,
+            "objf1_window": 0.5549052396878483,
+            "bf1_wall": 0.6119957570709567,
+            "bf1_room": 0.5384647341967425,
+            "rooms_R": 0.5575285818535636
+          },
+          {
+            "stage": "clean",
+            "final": false,
+            "S": 63.8844021661659,
+            "miou4": 0.6361313350850692,
+            "iou_room": 0.8976074385438636,
+            "iou_wall": 0.6469863223736716,
+            "iou_door": 0.45132648308785,
+            "iou_window": 0.5486050963348917,
+            "objf1_door": 0.6054117647058823,
+            "objf1_window": 0.551895244658856,
+            "bf1_wall": 0.7158073153615885,
+            "bf1_room": 0.6949221962751826,
+            "rooms_R": 0.6397470201897348
+          },
+          {
+            "stage": "raw",
+            "final": false,
+            "S": 63.8844021661659,
+            "miou4": 0.6361313350850692,
+            "iou_room": 0.8976074385438636,
+            "iou_wall": 0.6469863223736716,
+            "iou_door": 0.45132648308785,
+            "iou_window": 0.5486050963348917,
+            "objf1_door": 0.6054117647058823,
+            "objf1_window": 0.551895244658856,
+            "bf1_wall": 0.7158073153615885,
+            "bf1_room": 0.6949221962751826,
+            "rooms_R": 0.6397470201897348
+          }
+        ]
+      },
+      "without_exact_matches": {
+        "S": 55.73131429517451,
+        "stage": "vec",
+        "plans": 398,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 55.73131429517451,
+            "miou4": 0.5431143071272657,
+            "iou_room": 0.7401947496682084,
+            "iou_wall": 0.5943283140256174,
+            "iou_door": 0.36662470060799607,
+            "iou_window": 0.471309464207241,
+            "objf1_door": 0.5896775775407626,
+            "objf1_window": 0.5572755417956656,
+            "bf1_wall": 0.6121278798091276,
+            "bf1_room": 0.5387042744513931,
+            "rooms_R": 0.5597746202841745
+          }
+        ]
+      }
+    },
+    "ensemble": {
+      "prediction_archive": "deliverables/ensemble_768/test_predictions.zip",
+      "prediction_sha256": "af352877d3622eb0549f1ff791bbbd4744572d346afd824cc2b5225c2b7861b5",
+      "all_plans": {
+        "S": 66.48144812816916,
+        "stage": "vec",
+        "plans": 400,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 66.48144812816916,
+            "miou4": 0.658041630891963,
+            "iou_room": 0.861003515625039,
+            "iou_wall": 0.6060155175855073,
+            "iou_door": 0.5303962542301491,
+            "iou_window": 0.6347512361271567,
+            "objf1_door": 0.7379786566227244,
+            "objf1_window": 0.689801485073496,
+            "bf1_wall": 0.6124220149167394,
+            "bf1_room": 0.6200940249744998,
+            "rooms_R": 0.6976404767696425
+          },
+          {
+            "stage": "clean",
+            "final": false,
+            "S": 70.54038235684231,
+            "miou4": 0.6856054591981311,
+            "iou_room": 0.9019529496054136,
+            "iou_wall": 0.6702164478216571,
+            "iou_door": 0.533915842372433,
+            "iou_window": 0.636336596993021,
+            "objf1_door": 0.7368684342171086,
+            "objf1_window": 0.6869998490110222,
+            "bf1_wall": 0.7439978466121318,
+            "bf1_room": 0.7220708619087739,
+            "rooms_R": 0.7360739479445391
+          },
+          {
+            "stage": "raw",
+            "final": false,
+            "S": 70.4565085073032,
+            "miou4": 0.6861140016807348,
+            "iou_room": 0.9023939156061425,
+            "iou_wall": 0.6718096517513427,
+            "iou_door": 0.533915842372433,
+            "iou_window": 0.636336596993021,
+            "objf1_door": 0.7368684342171086,
+            "objf1_window": 0.6869998490110222,
+            "bf1_wall": 0.7467995514555752,
+            "bf1_room": 0.7253665469277863,
+            "rooms_R": 0.7190464607151544
+          }
+        ]
+      },
+      "without_exact_matches": {
+        "S": 66.60342613496651,
+        "stage": "vec",
+        "plans": 398,
+        "stages": [
+          {
+            "stage": "vec",
+            "final": true,
+            "S": 66.60342613496651,
+            "miou4": 0.6589115369960219,
+            "iou_room": 0.8610113978229426,
+            "iou_wall": 0.6065647011301993,
+            "iou_door": 0.5313440539991886,
+            "iou_window": 0.6367259950317574,
+            "objf1_door": 0.7401137081490841,
+            "objf1_window": 0.6933088347879345,
+            "bf1_wall": 0.6123852100291888,
+            "bf1_room": 0.6198301887791435,
+            "rooms_R": 0.7001469867711906
+          }
+        ]
+      }
+    }
+  },
+  "exact_matches_excluded_test_plans": [
+    "high_quality_5836",
+    "high_quality_architectural_6081"
+  ],
+  "split_without_exact_matches": "deliverables/ensemble_768/test_without_exact_rgb_matches.json"
+}

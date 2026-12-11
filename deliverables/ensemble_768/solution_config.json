@@ -1,0 +1,38 @@
+{
+  "name": "ensemble_768",
+  "models": {
+    "models/unet_baseline/baseline_weighted_ce.pt": 0.55,
+    "models/resolution_full_768/joint.pt": 0.45
+  },
+  "horizontal_flip": true,
+  "repair_gaps": true,
+  "door_shape": "contour",
+  "weights_sha256": {
+    "models/architecture_trials/pidnet_refinement/pidnet.pt": "fa0bdd0f06aea3d45c55add8989c284f57a6c2097a20ee914e2e4171e642f99a",
+    "models/resolution_full_768/joint.pt": "05b7991b9bf0fca58559000f75d37f0a4087179ac86b609d9da757f81ced9d12",
+    "models/unet_baseline/baseline_weighted_ce.pt": "547f14e59b643531fc0e3eba40d12fd8eeb83522da22a264cfdb7de58db4ba24"
+  },
+  "validation_plans_sha256": "370ab1876243f0afca75e9b4f886046554e944353fc03a5e339d8c7bb5183f6a",
+  "door_models": {
+    "models/architecture_trials/pidnet_refinement/pidnet.pt": 1.0
+  },
+  "door_horizontal_flip": false,
+  "door_mix": 0.5,
+  "window_mix": 0.3,
+  "window_shape": "contour",
+  "raster_room_fusion": {
+    "threads": 2,
+    "selection": {
+      "min_room": 0.6,
+      "min_wall": 0.65,
+      "max_overlap": 0.3
+    },
+    "trigger_min_area_512": 768,
+    "vendor": "vendor/raster2seq",
+    "weights": "models/raster2seq/cubicasa5k_ema.pt",
+    "weights_sha256": "52e47a035f323d04306a999bb6e1914b08a8abdfc4db04e239c7f163046cbe5e"
+  },
+  "baseline_weights_sha256": {
+    "models/unet_baseline/baseline_weighted_ce.pt": "547f14e59b643531fc0e3eba40d12fd8eeb83522da22a264cfdb7de58db4ba24"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "config": {
+    "architecture": "pidnet",
+    "side": 512,
+    "batch": 4,
+    "epochs": 2,
+    "device": "mps",
+    "threads": 4,
+    "seed": 42,
+    "train_count": 4172,
+    "val_count": 64,
+    "val_offset": 128,
+    "train_sha256": "88cf0dd625187ab135a1390c5aa0d84ff5266be4c8bb81bcf5ad7a2c40c4662b",
+    "val_sha256": "b47acb267b725c6459a3fcd491aec402b7d9c20519340e75893f6865ad69f166",
+    "class_weights": [
+      0.41734421253204346,
+      0.4000000059604645,
+      1.0,
+      3.1843230724334717,
+      2.178121328353882
+    ],
+    "new_lr": 0.0003,
+    "pretrained_lr": 8.999999999999999e-05,
+    "parameters": 7717323,
+    "transferred_parameters": 6442400,
+    "torch": "2.8.0",
+    "initial_weights": "models/architecture_trials/full_512/pidnet.pt",
+    "initial_epoch": 2,
+    "initial_weights_sha256": "46cb7b65bb50a15e1775238b28c3fb4c8c94837b5706e3612c4d773d80312d2d",
+    "selection": "door_wall_score"
+  },
+  "best_epoch": 2,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.6041312740610293,
+      "train_s": 390.67797558300003,
+      "miou": 0.621721947302484,
+      "openings_f1": 0.652331042893143,
+      "bf1": 0.5663949159589394,
+      "mask_score": 55.46061654216585,
+      "iou_per_class": {
+        "background": 0.9182109398455931,
+        "room": 0.88561102919858,
+        "wall": 0.6198493964682974,
+        "door": 0.3910010004739087,
+        "window": 0.5904263630691498
+      },
+      "f1_per_class": {
+        "background": 0.9573618008033097,
+        "room": 0.9393358603497152,
+        "wall": 0.765317316313151,
+        "door": 0.5621865122177427,
+        "window": 0.7424755735685434
+      },
+      "bf1_room": 0.5429216357247493,
+      "bf1_wall": 0.5898681961931296,
+      "p50_ms": 44.21366600001875,
+      "p95_ms": 95.63960799998766,
+      "door_wall_score": 0.5760273542054362
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.5578678942652471,
+      "train_s": 263.560634333,
+      "miou": 0.6302771106868343,
+      "openings_f1": 0.6614308909435452,
+      "bf1": 0.5816406393411173,
+      "mask_score": 56.37528614003496,
+      "iou_per_class": {
+        "background": 0.9252473390587725,
+        "room": 0.8888500059561396,
+        "wall": 0.6328881320334967,
+        "door": 0.408433891322897,
+        "window": 0.5909364134348045
+      },
+      "f1_per_class": {
+        "background": 0.9611724377306383,
+        "room": 0.9411546741703315,
+        "wall": 0.7751763511751874,
+        "door": 0.5799830490293983,
+        "window": 0.7428787328576921
+      },
+      "bf1_room": 0.5521170713130845,
+      "bf1_wall": 0.6111642073691502,
+      "p50_ms": 43.48983300008058,
+      "p95_ms": 93.74844550004576,
+      "door_wall_score": 0.5955736281992743
+    }
+  ]
+}

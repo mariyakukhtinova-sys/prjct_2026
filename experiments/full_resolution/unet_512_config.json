@@ -1,0 +1,14 @@
+{
+  "name": "unet_512",
+  "models": {
+    "models/resolution_full_512/joint.pt": 1.0
+  },
+  "horizontal_flip": false,
+  "repair_gaps": true,
+  "door_shape": "contour",
+  "window_shape": "contour",
+  "weights_sha256": {
+    "models/resolution_full_512/joint.pt": "310c50f0b49ac1851cb2a5989aa15e8322d2ff3be1c3a4845989dc037b442fd8"
+  },
+  "validation_plans_sha256": "370ab1876243f0afca75e9b4f886046554e944353fc03a5e339d8c7bb5183f6a"
+}
