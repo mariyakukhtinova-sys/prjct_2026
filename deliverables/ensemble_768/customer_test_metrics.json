@@ -167,26 +167,26 @@
     },
     "ensemble": {
       "prediction_archive": "deliverables/ensemble_768/test_predictions.zip",
-      "prediction_sha256": "af352877d3622eb0549f1ff791bbbd4744572d346afd824cc2b5225c2b7861b5",
+      "prediction_sha256": "72cfceba4847c6be41d1bc27c1413b15219532f7077dc191f0832b9d2548bc5e",
       "all_plans": {
-        "S": 66.48144812816916,
+        "S": 66.54127065700062,
         "stage": "vec",
         "plans": 400,
         "stages": [
           {
             "stage": "vec",
             "final": true,
-            "S": 66.48144812816916,
-            "miou4": 0.658041630891963,
-            "iou_room": 0.861003515625039,
-            "iou_wall": 0.6060155175855073,
+            "S": 66.54127065700062,
+            "miou4": 0.6577011662318029,
+            "iou_room": 0.8606718508908422,
+            "iou_wall": 0.6049853236790637,
             "iou_door": 0.5303962542301491,
             "iou_window": 0.6347512361271567,
             "objf1_door": 0.7379786566227244,
             "objf1_window": 0.689801485073496,
-            "bf1_wall": 0.6124220149167394,
-            "bf1_room": 0.6200940249744998,
-            "rooms_R": 0.6976404767696425
+            "bf1_wall": 0.6111984369673716,
+            "bf1_room": 0.618785686770183,
+            "rooms_R": 0.7078569691072731
           },
           {
             "stage": "clean",
@@ -221,24 +221,24 @@
         ]
       },
       "without_exact_matches": {
-        "S": 66.60342613496651,
+        "S": 66.66114756387421,
         "stage": "vec",
         "plans": 398,
         "stages": [
           {
             "stage": "vec",
             "final": true,
-            "S": 66.60342613496651,
-            "miou4": 0.6589115369960219,
-            "iou_room": 0.8610113978229426,
-            "iou_wall": 0.6065647011301993,
+            "S": 66.66114756387421,
+            "miou4": 0.658567315306362,
+            "iou_room": 0.8606774180931087,
+            "iou_wall": 0.6055217941013938,
             "iou_door": 0.5313440539991886,
             "iou_window": 0.6367259950317574,
             "objf1_door": 0.7401137081490841,
             "objf1_window": 0.6933088347879345,
-            "bf1_wall": 0.6123852100291888,
-            "bf1_room": 0.6198301887791435,
-            "rooms_R": 0.7001469867711906
+            "bf1_wall": 0.6111499298474095,
+            "bf1_room": 0.618514624268634,
+            "rooms_R": 0.7101910828025477
           }
         ]
       }
@@ -248,5 +248,53 @@
     "high_quality_5836",
     "high_quality_architectural_6081"
   ],
-  "split_without_exact_matches": "deliverables/ensemble_768/test_without_exact_rgb_matches.json"
+  "split_without_exact_matches": "deliverables/ensemble_768/test_without_exact_rgb_matches.json",
+  "geometry": {
+    "before": {
+      "plans": 400,
+      "gaps": 248,
+      "doubles": 1,
+      "rooms": 3570,
+      "openings": 7289,
+      "exterior": 258,
+      "walls": 22452,
+      "missing": 671,
+      "missing_door": 462,
+      "under10": 79,
+      "under30": 121,
+      "under50": 194,
+      "short": 45,
+      "missing_window": 209,
+      "exterior_closed_gt": 97,
+      "zero": 35
+    },
+    "after": {
+      "plans": 400,
+      "gaps": 141,
+      "doubles": 1,
+      "rooms": 3570,
+      "openings": 7289,
+      "exterior": 192,
+      "walls": 23094,
+      "opening": 351,
+      "single_support": 220,
+      "missing": 376,
+      "missing_door": 248,
+      "missing_window": 128,
+      "wall_contact": 59,
+      "under50": 72,
+      "room_gap": 12,
+      "exterior_closed_gt": 45,
+      "zero": 0,
+      "under10": 0,
+      "under30": 0,
+      "short": 0,
+      "attachments": {
+        "linked": 6693,
+        "provisional": 220,
+        "unconfirmed": 347,
+        "ambiguous": 29
+      }
+    }
+  }
 }

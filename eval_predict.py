@@ -27,7 +27,7 @@ import torch
 
 from experiments.prepare_customer_masks import rasterize_geometry
 from predict import read_rgb
-from solution import BASELINE, FINAL_CONFIG, geometry_from_mask, load_config, load_models, repair_wall_gaps, segment_plan
+from solution import BASELINE, FINAL_CONFIG, finalize_geometry, geometry_from_mask, load_config, load_models, segment_plan
 
 
 _LOADED = {}
@@ -69,7 +69,7 @@ def predict(image_path, ckpt=None):
     name = image_path.stem
     image = read_rgb(image_path)
     ids, door_scores = segment_plan(image, config, models, side)
-    geometry, _, _ = geometry_from_mask(ids, name, config, door_scores=door_scores)
+    geometry, _, repaired = geometry_from_mask(ids, name, config, door_scores=door_scores)
     if room_model is not None:
         from room_instances import room_scores, split_room_polygons, wall_ink
 
@@ -83,5 +83,5 @@ def predict(image_path, ckpt=None):
 
         settings = config['raster_room_fusion']
         apply_raster_rooms(geometry, ids, name, settings, lambda: raster_prediction(image_path, ROOT, settings))
-    clean = repair_wall_gaps(ids)[0] if config['repair_gaps'] else ids
+    clean, _ = finalize_geometry(geometry, ids, repaired, config)
     return {'raw': ids, 'clean': clean, 'vec': rasterize_geometry(geometry, ids.shape)}

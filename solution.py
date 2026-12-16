@@ -135,3 +135,16 @@ def geometry_from_mask(ids, plan_id, config, *, door_scores=None):
             raise ValueError('Оценки классов для добавления дверей должны совпадать с сеткой маски')
         diagnostics['added_doors'] = add_linked_doors(geometry, door_scores, config['add_doors_min_margin'])
     return geometry, diagnostics, repaired
+
+
+def finalize_geometry(geometry, ids, repaired, config):
+    """Проверить все комнаты после добавления полигонов Raster2Seq и вернуть стадию clean."""
+    clean = ids
+    if repaired is not None:
+        clean = ids.copy()
+        clean[repaired] = WALL
+    if not config.get('repair_geometry'):
+        return clean, {}
+    from wall_repair import repair_geometry
+
+    return clean, repair_geometry(geometry, clean)

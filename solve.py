@@ -8,7 +8,7 @@ from PIL import Image
 import torch
 
 from predict import PALETTE, read_rgb
-from solution import FINAL_CONFIG, ROOT, geometry_from_mask, load_config, load_models, segment_plan
+from solution import FINAL_CONFIG, ROOT, finalize_geometry, geometry_from_mask, load_config, load_models, segment_plan
 from wall_diagnostics import overlay, wall_issues
 
 
@@ -56,6 +56,8 @@ def main():
         settings = config['raster_room_fusion']
         diagnostics.update(apply_raster_rooms(geometry, ids, name, settings,
                                               lambda: raster_prediction(args.image, ROOT, settings)))
+    _, checks = finalize_geometry(geometry, ids, repaired, config)
+    diagnostics.update(checks)
     gaps, doubles = wall_issues(geometry)
     review = {**diagnostics, 'gap_candidates': gaps, 'double_wall_candidates': doubles,
               'unlinked_openings': [opening['id'] for opening in geometry['openings'] if opening['wall_id'] is None]}
@@ -69,7 +71,7 @@ def main():
         parser.error('Файлы выходных данных должны отличаться от исходного изображения')
     write_png(mask, Image.fromarray(PALETTE[ids]))
     write_json(contour, geometry)
-    write_png(preview, overlay(image, geometry, gaps, doubles, repaired))
+    write_png(preview, overlay(image, geometry, gaps, doubles, repaired, checks))
     write_json(issues, review)
     for path in (mask, contour, preview, issues):
         print(path)

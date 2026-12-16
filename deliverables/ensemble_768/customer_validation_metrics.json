@@ -1,0 +1,217 @@
+{
+  "scorer": {
+    "name": "eval_s.py",
+    "sha256": "e415720263f2ae76e2462ce20c3e39355b1db19f253a797901ced77d11008f24",
+    "path": "experiments/eval_s.py"
+  },
+  "split": "val",
+  "ground_truth_masks": "src/plans_dataset/val/masks",
+  "credited_stage": "vec",
+  "rasterizer": "experiments/prepare_customer_masks.py",
+  "results": {
+    "baseline": {
+      "S": 50.55865115328238,
+      "stage": "vec",
+      "plans": 400,
+      "stages": [
+        {
+          "stage": "vec",
+          "final": true,
+          "S": 50.55865115328238,
+          "miou4": 0.49777600900856045,
+          "iou_room": 0.6970705523130054,
+          "iou_wall": 0.6030041041027965,
+          "iou_door": 0.26591862685675177,
+          "iou_window": 0.4251107527616881,
+          "objf1_door": 0.43674330778629344,
+          "objf1_window": 0.5159039055160382,
+          "bf1_wall": 0.6490948078928943,
+          "bf1_room": 0.5261744850539878,
+          "rooms_R": 0.4390685640362225
+        },
+        {
+          "stage": "clean",
+          "final": false,
+          "S": 60.513700509949054,
+          "miou4": 0.6149065450395438,
+          "iou_room": 0.9011803736382337,
+          "iou_wall": 0.650921627188509,
+          "iou_door": 0.3887558688419854,
+          "iou_window": 0.5187683104894469,
+          "objf1_door": 0.5017297410630045,
+          "objf1_window": 0.5205658894419701,
+          "bf1_wall": 0.736180423115635,
+          "bf1_room": 0.6905475593693324,
+          "rooms_R": 0.5278137128072445
+        },
+        {
+          "stage": "raw",
+          "final": false,
+          "S": 60.513700509949054,
+          "miou4": 0.6149065450395438,
+          "iou_room": 0.9011803736382337,
+          "iou_wall": 0.650921627188509,
+          "iou_door": 0.3887558688419854,
+          "iou_window": 0.5187683104894469,
+          "objf1_door": 0.5017297410630045,
+          "objf1_window": 0.5205658894419701,
+          "bf1_wall": 0.736180423115635,
+          "bf1_room": 0.6905475593693324,
+          "rooms_R": 0.5278137128072445
+        }
+      ]
+    },
+    "ensemble_before_repair": {
+      "S": 67.50187314866591,
+      "stage": "vec",
+      "plans": 400,
+      "stages": [
+        {
+          "stage": "vec",
+          "final": true,
+          "S": 67.50187314866591,
+          "miou4": 0.6618707826301188,
+          "iou_room": 0.859900773583313,
+          "iou_wall": 0.610837574724767,
+          "iou_door": 0.5367100337430296,
+          "iou_window": 0.6400347484693656,
+          "objf1_door": 0.7555207108323533,
+          "objf1_window": 0.7195376464922139,
+          "bf1_wall": 0.6242890156181429,
+          "bf1_room": 0.6206580856943725,
+          "rooms_R": 0.7208279430789133
+        },
+        {
+          "stage": "clean",
+          "final": false,
+          "S": 71.39863099132424,
+          "miou4": 0.6893356242237355,
+          "iou_room": 0.9050580218192374,
+          "iou_wall": 0.6701424778328674,
+          "iou_door": 0.5400427079117602,
+          "iou_window": 0.642099289331077,
+          "objf1_door": 0.7528922396984271,
+          "objf1_window": 0.716045432730763,
+          "bf1_wall": 0.7458996337910022,
+          "bf1_room": 0.7171575036176165,
+          "rooms_R": 0.7611901681759379
+        },
+        {
+          "stage": "raw",
+          "final": false,
+          "S": 71.3504715062733,
+          "miou4": 0.6898833753815546,
+          "iou_room": 0.9055153816934308,
+          "iou_wall": 0.6718761225899503,
+          "iou_door": 0.5400427079117602,
+          "iou_window": 0.642099289331077,
+          "objf1_door": 0.7528922396984271,
+          "objf1_window": 0.716045432730763,
+          "bf1_wall": 0.7486244448272088,
+          "bf1_room": 0.7200733311074009,
+          "rooms_R": 0.7479948253557568
+        }
+      ]
+    },
+    "ensemble": {
+      "S": 67.59507092448902,
+      "stage": "vec",
+      "plans": 400,
+      "stages": [
+        {
+          "stage": "vec",
+          "final": true,
+          "S": 67.59507092448902,
+          "miou4": 0.6615037514370514,
+          "iou_room": 0.8595709684406942,
+          "iou_wall": 0.6096992550951165,
+          "iou_door": 0.5367100337430296,
+          "iou_window": 0.6400347484693656,
+          "objf1_door": 0.7555207108323533,
+          "objf1_window": 0.7195376464922139,
+          "bf1_wall": 0.6230915081253968,
+          "bf1_room": 0.6195564517024268,
+          "rooms_R": 0.7342820181112548
+        },
+        {
+          "stage": "clean",
+          "final": false,
+          "S": 71.39863099132424,
+          "miou4": 0.6893356242237355,
+          "iou_room": 0.9050580218192374,
+          "iou_wall": 0.6701424778328674,
+          "iou_door": 0.5400427079117602,
+          "iou_window": 0.642099289331077,
+          "objf1_door": 0.7528922396984271,
+          "objf1_window": 0.716045432730763,
+          "bf1_wall": 0.7458996337910022,
+          "bf1_room": 0.7171575036176165,
+          "rooms_R": 0.7611901681759379
+        },
+        {
+          "stage": "raw",
+          "final": false,
+          "S": 71.3504715062733,
+          "miou4": 0.6898833753815546,
+          "iou_room": 0.9055153816934308,
+          "iou_wall": 0.6718761225899503,
+          "iou_door": 0.5400427079117602,
+          "iou_window": 0.642099289331077,
+          "objf1_door": 0.7528922396984271,
+          "objf1_window": 0.716045432730763,
+          "bf1_wall": 0.7486244448272088,
+          "bf1_room": 0.7200733311074009,
+          "rooms_R": 0.7479948253557568
+        }
+      ]
+    }
+  },
+  "geometry": {
+    "before": {
+      "plans": 400,
+      "gaps": 262,
+      "doubles": 2,
+      "rooms": 3426,
+      "openings": 7045,
+      "exterior": 226,
+      "walls": 21641,
+      "under10": 76,
+      "under30": 129,
+      "under50": 185,
+      "missing": 622,
+      "missing_door": 449,
+      "missing_window": 173,
+      "zero": 44,
+      "short": 46,
+      "exterior_closed_gt": 93
+    },
+    "after": {
+      "plans": 400,
+      "gaps": 139,
+      "doubles": 2,
+      "rooms": 3426,
+      "openings": 7045,
+      "exterior": 160,
+      "walls": 22261,
+      "opening": 354,
+      "missing": 321,
+      "missing_door": 228,
+      "missing_window": 93,
+      "single_support": 208,
+      "under50": 67,
+      "wall_contact": 37,
+      "exterior_closed_gt": 39,
+      "room_gap": 21,
+      "zero": 0,
+      "under10": 0,
+      "under30": 0,
+      "short": 0,
+      "attachments": {
+        "linked": 6514,
+        "provisional": 210,
+        "unconfirmed": 298,
+        "ambiguous": 23
+      }
+    }
+  }
+}

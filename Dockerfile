@@ -12,7 +12,7 @@ ARG BASE_IMAGE=python:3.9-slim@sha256:2d97f6910b16bd338d3060f261f53f144965f75559
 # Загрузка исходного чекпойнта Raster2Seq (1,45 ГБ) отдельным этапом: слой не зависит
 # от кода и пакетов, поэтому при пересборке берётся из кэша и не качается заново.
 # Повторы и докачка нужны, потому что длинная загрузка с HuggingFace может обрываться.
-FROM ${BASE_IMAGE} AS download
+FROM --platform=$BUILDPLATFORM ${BASE_IMAGE} AS download
 ARG RASTER_URL=https://huggingface.co/haopt/Raster2Seq/resolve/main/cubicasa5k/checkpoint.pth
 ARG RASTER_SHA256=f7c0ef9379aa8cf11349da8b2179214e0d495af758383984a2361a1309aab3b7
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/* \
@@ -39,6 +39,7 @@ RUN pip install pip==26.0.1 \
         -c constraints-docker.txt torch torchvision \
  && sed 's/^opencv-python==/opencv-python-headless==/' requirements.txt > /tmp/requirements-docker.txt \
  && pip install -r /tmp/requirements-docker.txt -c constraints-docker.txt \
+ && pip check \
  && rm /tmp/requirements-docker.txt
 
 

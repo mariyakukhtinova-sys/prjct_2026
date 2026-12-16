@@ -6,6 +6,7 @@
   },
   "horizontal_flip": true,
   "repair_gaps": true,
+  "repair_geometry": true,
   "door_shape": "contour",
   "weights_sha256": {
     "models/architecture_trials/pidnet_refinement/pidnet.pt": "fa0bdd0f06aea3d45c55add8989c284f57a6c2097a20ee914e2e4171e642f99a",

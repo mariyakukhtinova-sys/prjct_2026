@@ -44,6 +44,38 @@ def rasterize_geometry(geometry, shape):
     return ids
 
 
+def write_stages(out, stem, mask, geometry, repair_gaps):
+    with Image.open(mask) as image:
+        raw = COLOR_IDS[color_codes(np.asarray(image.convert('RGB')))]
+    if geometry['plan_id'] != stem or raw.shape != (geometry['height'], geometry['width']):
+        raise ValueError(f'Размеры маски и геометрии различаются для {stem}')
+    if (raw == 255).any():
+        raise ValueError(f'Неизвестный цвет в предсказании {stem}')
+    clean = repair_wall_gaps(raw)[0] if repair_gaps else raw
+    vec = rasterize_geometry(geometry, raw.shape)
+    for stage, ids in (('raw', raw), ('clean', clean), ('vec', vec)):
+        path = out / f'{stem}_{stage}.png'
+        if not cv2.imwrite(str(path), ids, [cv2.IMWRITE_PNG_COMPRESSION, 1]):
+            raise OSError(f'Не удалось сохранить {stem}_{stage}.png')
+
+
+def prepare_solve_output(folder, out):
+    """Восстановить стадии из результатов solve без запуска нейросетей."""
+    suffixes = ('_geometry.json', '_mask.png', '_review.json')
+    stems = {p.name.removesuffix(suffix) for suffix in suffixes for p in folder.glob('*' + suffix)}
+    if any(p.name.endswith(('_vec.png', '_raw.png', '_clean.png')) for p in folder.iterdir()):
+        raise ValueError('Храните результаты solve и готовые индексные маски в разных каталогах')
+    for stem in sorted(stems):
+        mask = folder / f'{stem}_mask.png'
+        review = folder / f'{stem}_review.json'
+        contour = folder / f'{stem}_geometry.json'
+        if not all(path.is_file() for path in (mask, review, contour)):
+            raise ValueError(f'Неполный результат solve для {stem}. Нужны маска, геометрия и файл проверки')
+        geometry = json.loads(contour.read_text(encoding='utf-8'))
+        diagnostics = json.loads(review.read_text(encoding='utf-8'))
+        write_stages(out, stem, mask, geometry, diagnostics['repaired_wall_pixels'] > 0)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Подготовить стадии raw, clean и vec для eval_s.py')
     parser.add_argument('archive', type=Path, help='ZIP с каталогами masks и geometry')
@@ -59,19 +91,9 @@ def main():
         config = BASELINE if args.baseline else json.loads(archive.read('solution_config.json'))
         args.out.mkdir(parents=True)
         for index, stem in enumerate(stems, 1):
-            with Image.open(BytesIO(archive.read(f'masks/{stem}.png'))) as image:
-                raw = COLOR_IDS[color_codes(np.asarray(image.convert('RGB')))]
             geometry = json.loads(archive.read(f'geometry/{stem}.json'))
-            if geometry['plan_id'] != stem or raw.shape != (geometry['height'], geometry['width']):
-                raise ValueError(f'Размеры маски и геометрии различаются для {stem}')
-            if (raw == 255).any():
-                raise ValueError(f'Неизвестный цвет в предсказании {stem}')
-            clean = repair_wall_gaps(raw)[0] if config['repair_gaps'] else raw
-            vec = rasterize_geometry(geometry, raw.shape)
-            for stage, ids in (('raw', raw), ('clean', clean), ('vec', vec)):
-                path = args.out / f'{stem}_{stage}.png'
-                if not cv2.imwrite(str(path), ids, [cv2.IMWRITE_PNG_COMPRESSION, 1]):
-                    raise OSError(f'Не удалось сохранить {stem}_{stage}.png')
+            mask = BytesIO(archive.read(f'masks/{stem}.png'))
+            write_stages(args.out, stem, mask, geometry, config['repair_gaps'])
             if index % 100 == 0 or index == len(stems):
                 print(f'{index}/{len(stems)} планов', flush=True)
 

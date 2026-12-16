@@ -66,7 +66,9 @@ class FloorUNet(nn.Module):
         for block, skip in zip(self.up, reversed(skips)):
             x = F.interpolate(x, size=skip.shape[-2:], mode='nearest')
             x = block(torch.cat((x, skip), dim=1))
-        return self.head(x)
+        # PixelShuffle в формате channels_last требует FBGEMM на x86 даже при эмуляции без AVX.
+        logits = self.head[0](x)
+        return self.head[1](logits.contiguous())
 
 
 def read_rgb(path):

@@ -25,6 +25,11 @@ def gap_candidates(geometry, starts, lengths, directions, owners):
     for opening in geometry['openings']:
         polygon = np.rint(opening['geometry']['polygon']).astype(np.int32)
         cv2.fillPoly(openings, [polygon], 1)
+    # Если полосы стен уже соприкасаются, расстояние между их осями не означает разрыв.
+    footprint = np.zeros_like(openings)
+    for wall in walls:
+        line = np.int32(wall['geometry']['centerline'])
+        cv2.polylines(footprint, [line], False, 1, max(1, round(wall['geometry']['width_px'])))
     best = {}
     for wall in walls:
         line = np.asarray(wall['geometry']['centerline'], dtype=float)
@@ -47,7 +52,7 @@ def gap_candidates(geometry, starts, lengths, directions, owners):
             for index in candidates[np.argsort(distances[candidates])]:
                 end = projections[index]
                 samples = np.rint(np.linspace(endpoint, end, max(2, int(np.ceil(distances[index])) + 1))).astype(int)
-                if openings[samples[:, 1], samples[:, 0]].any():
+                if openings[samples[:, 1], samples[:, 0]].any() or footprint[samples[:, 1], samples[:, 0]].all():
                     continue
                 pair = tuple(sorted((wall['id'], str(owners[index]))))
                 if pair not in best or distances[index] < best[pair]['distance_px']:
@@ -100,7 +105,7 @@ def wall_issues(geometry):
             double_candidates(starts, vectors, lengths, directions, widths, owners))
 
 
-def overlay(image, geometry, gaps, doubles, repaired=None):
+def overlay(image, geometry, gaps, doubles, repaired=None, checks=None):
     origin = np.asarray(image).copy()
     room_mask = np.zeros(origin.shape[:2], np.uint8)
     for room in geometry['rooms']:
@@ -117,9 +122,17 @@ def overlay(image, geometry, gaps, doubles, repaired=None):
     layer[room_mask != 0] = (114, 211, 237)
     view = cv2.addWeighted(layer, 0.42, origin, 0.58, 0)
     line_width = max(2, round(max(image.size) / 550))
+    checks = checks or {}
+    outside = {entry['id'] for entry in checks.get('rooms_open_to_exterior', [])}
+    for room in geometry['rooms']:
+        if room['id'] in outside:
+            cv2.polylines(view, [np.int32(room['polygon'])], True, (170, 81, 183), line_width, cv2.LINE_AA)
     for wall in geometry['walls']:
+        color = (0, 174, 178) if wall.get('source') else (35, 57, 178)
         cv2.polylines(view, [np.asarray(wall['geometry']['centerline'], dtype=np.int32)],
-                      False, (35, 57, 178), line_width, cv2.LINE_AA)
+                      False, color, line_width, cv2.LINE_AA)
+    for change in checks.get('extended_walls', []):
+        cv2.polylines(view, [np.int32(change['segment'])], False, (0, 174, 178), line_width + 1, cv2.LINE_AA)
     if repaired is not None:
         magnified = cv2.dilate(repaired.astype(np.uint8), np.ones((3, 3), np.uint8))
         view[magnified != 0] = (28, 124, 219)
@@ -131,5 +144,7 @@ def overlay(image, geometry, gaps, doubles, repaired=None):
     for opening in geometry['openings']:
         polygon = np.rint(opening['geometry']['polygon']).astype(np.int32)
         color = (227, 34, 67) if opening['wall_id'] is None else (23, 151, 67)
+        if opening.get('attachment') == 'provisional':
+            color = (248, 186, 10)
         cv2.polylines(view, [polygon], True, color, line_width, cv2.LINE_AA)
     return Image.fromarray(view)

@@ -17,7 +17,7 @@ from experiments.run_architectures import KERNEL, boundary_counts, boundary_f1, 
 from experiments.run_geometry import quality, select_plans
 from floorplan_geometry import IGNORE, ROOM, WALL
 from predict import PALETTE, read_rgb
-from solution import BASELINE, FINAL_CONFIG, ROOT, geometry_from_mask, load_config, load_models, segment_plan
+from solution import BASELINE, FINAL_CONFIG, ROOT, finalize_geometry, geometry_from_mask, load_config, load_models, segment_plan
 
 
 LABELS = ('background', 'room', 'wall', 'door', 'window')
@@ -122,7 +122,7 @@ def measure(data, split, paths, configs, *, archive=None, diagnostics=False, cac
             ids, door_scores = segment_plan(image, item, models, side)
             inference_ms = (time.perf_counter() - started) * 1000
             started = time.perf_counter()
-            geometry, structure, _ = geometry_from_mask(ids, path.stem, item, door_scores=door_scores)
+            geometry, structure, repaired = geometry_from_mask(ids, path.stem, item, door_scores=door_scores)
             cached_raster_ms = 0
             if 'raster_room_fusion' in item:
                 from raster_room_fusion import apply_raster_rooms, raster_prediction
@@ -140,6 +140,8 @@ def measure(data, split, paths, configs, *, archive=None, diagnostics=False, cac
                 raster_stats = apply_raster_rooms(geometry, ids, path.stem, settings, load_prediction)
                 structure.update({key: value for key, value in raster_stats.items()
                                   if key != 'raster_uncovered_area_512'})
+            _, checks = finalize_geometry(geometry, ids, repaired, item)
+            structure.update({key: len(entries) for key, entries in checks.items()})
             if diagnostics:
                 from wall_diagnostics import wall_issues
 

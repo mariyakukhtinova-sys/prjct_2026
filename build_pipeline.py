@@ -16,7 +16,7 @@ WEIGHTS = ROOT / 'models/raster2seq/cubicasa5k_ema.pt'
 CANDIDATE = ROOT / 'experiments/full_resolution/ensemble_768_config.json'
 RUNTIME_FILES = (
     'solve.py', 'solution.py', 'predict.py', 'floorplan_geometry.py', 'door_fusion.py', 'wall_diagnostics.py',
-    'wall_cleanup.py', 'raster_room_fusion.py', 'requirements.txt', 'experiments/run_architectures.py',
+    'wall_cleanup.py', 'wall_repair.py', 'raster_room_fusion.py', 'requirements.txt', 'experiments/run_architectures.py',
     'experiments/run_raster2seq_macos.py', 'experiments/vendor_pidnet/pidnet.py',
     'experiments/vendor_pidnet/model_utils.py', 'experiments/vendor_pidnet/pidnet_license.txt',
 )
@@ -31,7 +31,9 @@ python3 solve.py plan.png --out output
 
 На вход подаётся PNG или JPEG. В каталоге `output` сохраняются цветная маска исходного размера,
 JSON с комнатами, стенами и проёмами, наложение на изображение и JSON для ручной проверки.
-Координаты заданы в исходных пикселях. Значение `wall_id: null` отмечает проём без автоматической привязки.
+Координаты заданы в исходных пикселях. Красным отмечены проёмы без привязки (`wall_id: null`),
+жёлтым — предварительные привязки с одной опорой (`attachment: provisional`).
+Поле `rooms_open_to_exterior` указывает на помещения, которые стоит проверить на разрывы.
 
 ## Источники и лицензии
 
@@ -108,6 +110,14 @@ def build(source_archive, checkpoint_path):
     temporary_config.write_text(json.dumps(config, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     temporary_config.replace(FINAL_CONFIG)
 
+    write_bundle(config, vendor_files)
+
+
+def write_bundle(config, vendor_files):
+    """Упаковать код и подготовленные веса, проверив соответствие конфигурации."""
+    raster = config['raster_room_fusion']
+    if sha256_file(WEIGHTS) != raster['weights_sha256']:
+        raise ValueError('Веса Raster2Seq не соответствуют конфигурации')
     bundle = FINAL_CONFIG.with_name('inference_bundle.zip')
     temporary_bundle = bundle.with_suffix('.zip.tmp')
     files = [*(ROOT / path for path in RUNTIME_FILES), *(ROOT / path for path in config['weights_sha256']),
