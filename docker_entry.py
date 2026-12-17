@@ -85,12 +85,15 @@ def selftest():
         target = Image.new('L', plan.size)
         ImageDraw.Draw(target).rectangle((32, 32, 288, 208), fill=1, outline=2, width=8)
         target.save(gt / 'sample.png')
+        print('\nОценка результата solve на синтетическом плане. Балл S ниже не отражает качество модели:'
+              '\nплан искусственный, проверяется только, что все стадии raw, clean и vec посчитались.\n', flush=True)
         evaluate(['--masks', str(output), '--gt', str(gt), '--out', str(root)])
         report = json.loads((root / 'report.json').read_text(encoding='utf-8'))
         stages = {row['stage'] for row in report['stages']}
         if stages != {'raw', 'clean', 'vec'} or report['stage'] != 'vec' or report['missing'] or report['failures']:
             raise SystemExit('Не удалось оценить геометрию из solve')
         print('Модели и оценка результата solve на синтетическом плане прошли проверку')
+    print('\nСамопроверка формулы скрипта заказчика на эталонных примерах.\n', flush=True)
     return eval_s.main(['--self-test'])
 
 

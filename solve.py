@@ -30,6 +30,8 @@ def main():
     parser.add_argument('--out', type=Path, default=Path('output'), help='Каталог результатов')
     parser.add_argument('--config', type=Path, default=FINAL_CONFIG, help='Конфигурация решения')
     args = parser.parse_args()
+    if not args.image.is_file():
+        parser.error(f'Входной файл не найден: {args.image}')
 
     torch.set_num_threads(4)
     cv2.setNumThreads(1)
