@@ -93,6 +93,8 @@ python3 solve.py flat.png --out output
 
 ## Ограничения и диагностика ошибок
 
+**[Анализ ошибок финального ансамбля](documentation/error_analysis.md)** сопоставляет исходные планы, эталоны, маски и геометрию. В примерах показано, где исправить стык, проверить проём или удалить лишний полигон.
+
 Замкнутый полигон комнаты не гарантирует, что стены вокруг неё соединены. Проверка ищет выход к краю изображения при условно закрытых дверях и окнах. Такой выход допустим, например, на открытой террасе.
 
 | Диагностика ансамбля на 400 тестовых планах | До проверки стыков, шт. | После проверки стыков, шт. |
@@ -185,7 +187,8 @@ python3 predict.py flat.png --output flat_mask.png --geometry flat_geometry.json
 
 ## Материалы проекта
 
-- [Отчёт](documentation/report.md) · [Валидация и диагностика геометрии](documentation/validation.md) · [Метрики валидации в JSON](deliverables/ensemble_768/customer_validation_metrics.json)
+- [Отчёт](documentation/report.md) · [Направления развития](documentation/report.md#направления-развития) · [Анализ ошибок](documentation/error_analysis.md)
+- [Валидация и диагностика геометрии](documentation/validation.md) · [Метрики валидации в JSON](deliverables/ensemble_768/customer_validation_metrics.json)
 - [Предсказания ансамбля](deliverables/ensemble_768/test_predictions.zip) · [Предсказания бейзлайна](deliverables/ensemble_768/baseline_test_predictions.zip)
 - [Сравнение архитектур](documentation/architecture_experiments.md) · [Журнал экспериментов](documentation/experiment_log.md)
 - [Анализ данных](notebooks/01_EDA.ipynb) · [Обучение бейзлайна](notebooks/02_Baseline.ipynb)
