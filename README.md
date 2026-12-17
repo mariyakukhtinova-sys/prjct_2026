@@ -1,121 +1,195 @@
-# Сегментация планов этажей
+# Восстановление геометрии помещений по плану этажа
 
-## Готовое решение
+По одному **PNG или JPEG** сервис восстанавливает контуры помещений, оси и толщину стен, двери и окна. Он сохраняет цветную маску и геометрию в JSON, а на плане выделяет стыки и проёмы для ручной проверки. Эталонная маска нужна только для оценки качества.
 
-Основная конфигурация объединяет U‑Net 512 и 768, оценки проёмов от PIDNet‑S и условное добавление полигонов Raster2Seq. На 400 тестовых планах скрипт заказчика дал **S = 66,54** для финального ансамбля и **S = 49,75** для бейзлайна на зачётной стадии `vec`. [Результаты оценки](deliverables/ensemble_768/customer_test_metrics.json)
+[Быстрый запуск](#быстрый-запуск) · [Формат результата](#формат-результата) · [Оценка качества](#оценка-качества) · [Материалы проекта](#материалы-проекта)
 
-[Валидация по скрипту заказчика и проверка геометрии](documentation/validation.md) охватывает все 400 планов `val`. Ансамбль получил **S = 67,60**, бейзлайн — **50,56**. В отчёте приведены метрики до и после проверки стыков, привязка проёмов и примеры ошибок.
+![Слева направо — исходный план, маска сегментации и восстановленная геометрия поверх плана](deliverables/ensemble_768/examples/success.png)
 
-## Комплект для сдачи
+*Слева — исходный план, в центре — маска, справа — геометрия. Зелёным обведены проёмы с автоматической привязкой к стенам.*
 
-- [Отчёт](documentation/report.md), [схема архитектуры](documentation/floorplan_ensemble_architecture.pdf), [сводка сравнений](documentation/architecture_experiments.md) и [журнал экспериментов](documentation/experiment_log.md).
-- [Предсказания ансамбля](deliverables/ensemble_768/test_predictions.zip), [предсказания бейзлайна](deliverables/ensemble_768/baseline_test_predictions.zip) и [зафиксированная конфигурация](deliverables/ensemble_768/solution_config.json).
-- Ноутбуки [EDA](notebooks/01_EDA.ipynb) и [бейзлайна](notebooks/02_Baseline.ipynb).
+## Результаты
 
-Архив инференса `inference_bundle.zip` передаётся вместе с репозиторием отдельным файлом.
+[Скрипт заказчика](experiments/eval_s.py) оценивает итоговую геометрию, преобразованную из JSON обратно в маску (стадия `vec`). Итоговый балл **S от 0 до 100** учитывает качество сегментации, распознавание дверей и окон, точность границ и полноту восстановления помещений. Чем выше S, тем лучше.
 
-## Запуск
+| Выборка | Планов, шт. | Бейзлайн U-Net 512, S из 100 | Ансамбль, S из 100 |
+|---|---:|---:|---:|
+| [Валидационная](documentation/validation.md) | 400 | 50,56 | **67,60** |
+| [Тестовая](deliverables/ensemble_768/customer_test_metrics.json) | 400 | 49,75 | **66,54** |
 
-Распакуйте `inference_bundle.zip` и запустите команды из его корня. Те же команды работают из корня собранного проекта. Проверенная среда включает Python 3.9 и CPU.
+[Разбор метрик по стадиям](documentation/report.md#оценка-скриптом-заказчика) · [Проверка связности стен и привязки проёмов](documentation/validation.md#связность-стен-и-привязка-проёмов)
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 solve.py plan.png --out output
-```
+## Быстрый запуск
 
-В архив входят код, конфигурация и четыре файла весов. После установки зависимостей для запуска нужен только исходный PNG или JPEG. В каталоге результатов будут цветная маска исходного размера, JSON геометрии, наложение на план и JSON с участками для ручной проверки. Все координаты в пикселях исходного изображения.
+- [Docker](#docker) — рекомендуемый способ после клонирования репозитория. Веса готовятся автоматически.
+- [Python из готового архива](#python-из-готового-архива) — если у вас есть `inference_bundle.zip`.
+- [Python из исходников](#сборка-из-исходников) — если нужно самостоятельно собрать веса и архив.
 
-На наложении голубым показаны помещения, тёмно-синим — оси стен, бирюзовым — достроенные участки. Ярко-синим отмечены пиксели заделки на маске. Розовый указывает на возможные разрывы, оранжевый — на подозрительные параллельные участки. Фиолетовым обведены помещения с возможным выходом наружу.
+### Docker
 
-Зелёный контур обозначает автоматическую привязку проёма. Жёлтый означает предварительную привязку с опорой с одной стороны (`attachment: provisional`), красный — отсутствие ссылки на стену. Для проверки используйте списки `single_support_openings`, `unlinked_openings` и `rooms_open_to_exterior` в файле `*_review.json`.
+Запустите Docker Desktop. На Windows выберите режим Linux-контейнеров. Образ работает на CPU. Docker автоматически выбирает `linux/arm64` для Apple Silicon или `linux/amd64` для Intel и AMD.
 
-## Запуск в Docker
-
-Установите и запустите Docker Desktop. На Windows выберите режим Linux-контейнеров. На macOS поддерживаются Apple Silicon и Intel. Docker выбирает архитектуру автоматически (`linux/arm64` или `linux/amd64`). Образ работает на CPU.
-
-Из корня репозитория выполните в терминале macOS или Windows PowerShell две команды. Для первой сборки нужен интернет. Docker скачивает зависимости и веса Raster2Seq (1,45 ГБ) с проверкой SHA-256. Базовый образ закреплён по дайджесту, версии пакетов указаны в [constraints-docker.txt](constraints-docker.txt).
+В терминале macOS или PowerShell выполните две команды из корня репозитория.
 
 ```bash
 docker build -t floorplan .
 docker run --rm --network none floorplan selftest
 ```
 
-`selftest` проверяет запуск моделей на синтетическом плане, чтение результатов и формулу скрипта заказчика. Справку выводит `docker run --rm floorplan`.
+Интернет нужен при первой сборке для загрузки зависимостей и весов Raster2Seq (1,45 ГБ, проверка SHA-256). Команда `selftest` проверяет модели и оценщик без сети. Её баллы относятся к синтетическим примерам.
 
-Перейдите в папку с данными. Пример для одного плана предполагает, что в ней есть `images/flat.png` и единственная эталонная маска `masks/flat.png`. Для самого `solve` эталон не нужен. В обоих терминалах `${PWD}` обозначает текущую папку. Кавычки нужны для путей с пробелами.
+Перейдите в папку с планом и замените `flat.png` именем своего файла. Сохраните кавычки, если в пути есть пробелы.
 
 ```bash
-docker run --rm -v "${PWD}:/data" floorplan solve /data/images/flat.png
+docker run --rm -v "${PWD}:/data" floorplan solve "/data/flat.png"
+```
+
+Откройте **`output/flat_overlay.png`** в папке с планом, чтобы проверить результат. Справку по командам выводит `docker run --rm floorplan`.
+
+### Python из готового архива
+
+`inference_bundle.zip` передаётся отдельно от Git. Внутри есть код, конфигурация и четыре файла весов. Распакуйте архив, поместите план рядом с `solve.py` и выполните команды из этой папки в окружении Python 3.9.
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 solve.py flat.png --out output
+```
+
+## Формат результата
+
+| Файл в `output/` | Содержимое |
+|---|---|
+| `flat_mask.png` | Маска исходного размера до исправления геометрии. Фон чёрный, помещения голубые, стены жёлтые, двери фиолетовые, окна зелёные |
+| `flat_geometry.json` | Итоговые контуры помещений, стены и проёмы после проверки стыков |
+| `flat_overlay.png` | Геометрия и проблемные участки поверх исходного плана |
+| `flat_review.json` | Списки участков для проверки, исправленные стыки и признак вызова Raster2Seq |
+
+В `flat_geometry.json` указаны `plan_id`, `width` и `height`. Координаты `[x, y]` заданы в пикселях исходного изображения от левого верхнего угла.
+
+- `rooms` — замкнутые полигоны помещений, отверстия `holes` и площадь `area_px2` в пикселях².
+- `walls` — оси стен `centerline` и толщина `width_px` в пикселях.
+- `openings` — тип проёма, полигон, ось, ссылка на стену `wall_id` и статус привязки `attachment`.
+
+### Как читать наложение
+
+| Цвет | Что проверить в `*_review.json` |
+|---|---|
+| Розовый | Возможные разрывы стен, `gap_candidates` |
+| Оранжевый | Возможные двойные стены, `double_wall_candidates` |
+| Фиолетовый | Помещения с возможным выходом наружу, `rooms_open_to_exterior` |
+| Жёлтый контур проёма | Опора с одной стороны (`attachment: provisional`), `single_support_openings` |
+| Красный контур проёма | Проём без ссылки на стену (`wall_id: null`), `unlinked_openings` |
+
+Голубая заливка обозначает помещения, тёмно-синие линии — оси стен, бирюзовые — достроенные участки. Ярко-синим показана заделка разрывов на маске. [Пример диагностики](deliverables/ensemble_768/examples/wall_review.png)
+
+## Как работает решение
+
+1. Две U-Net с разрешениями 512 и 768 объединяют предсказания для исходного и зеркального плана. PIDNet-S уточняет двери и окна.
+2. Алгоритм закрывает короткие разрывы, выделяет полигоны помещений, строит оси стен и оценивает их толщину.
+3. Если крупная область помещения осталась без полигона, Raster2Seq предлагает дополнительные контуры.
+4. Алгоритм проверяет стыки, уточняет привязки проёмов и отмечает места для ручной проверки. Поэтому итоговая геометрия может отличаться от исходной маски.
+
+[Схема архитектуры (PDF)](documentation/floorplan_ensemble_architecture.pdf) · [Конфигурация ансамбля](deliverables/ensemble_768/solution_config.json)
+
+## Ограничения и диагностика ошибок
+
+Замкнутый полигон комнаты не гарантирует, что стены вокруг неё соединены. Проверка ищет выход к краю изображения при условно закрытых дверях и окнах. Такой выход допустим, например, на открытой террасе.
+
+| Диагностика ансамбля на 400 тестовых планах | До проверки стыков, шт. | После проверки стыков, шт. |
+|---|---:|---:|
+| Кандидаты в разрывы стен | 248 | 141 |
+| Кандидаты в двойные стены | 1 | 1 |
+| Проёмы со ссылкой на стену без пересечения с ней | 35 | 0 |
+
+Из 7 289 найденных проёмов на тестовой выборке 220 получили предварительную привязку, 376 остались без ссылки на стену. Даже при пересечении с проёмом стена может быть выбрана неверно. [Пример ошибки](deliverables/ensemble_768/examples/failure.png) · [Разбор исправлений](documentation/validation.md#примеры-на-val)
+
+### Время обработки
+
+Замер на Mac с Apple Silicon (CPU, `linux/arm64`, без сети) включает старт контейнера, загрузку моделей и запись файлов. Каждый запуск `solve` использует уже собранный образ.
+
+| Тестовый план | Вызов Raster2Seq | Медиана времени за 3 запуска, с/план |
+|---|---|---:|
+| `colorful_11527` | Нет | 2,83 |
+| `colorful_11260` | Да | 24,39 |
+
+Это ориентиры для двух конкретных изображений. Поле `raster2seq_called` в `*_review.json` показывает, запускалась ли дополнительная модель. [Замеры на тестовой выборке и их условия](documentation/report.md#ошибки-и-время-выполнения)
+
+## Оценка качества
+
+### В Docker
+
+Перейдите в папку с подкаталогами `images` и `masks`, где лежат планы и эталонные маски с совпадающими именами. Для сравнения на одном наборе выполните обе команды.
+
+```bash
+docker run --rm -v "${PWD}:/data" floorplan eval --images /data/images --gt /data/masks --out /data/ensemble
+docker run --rm -v "${PWD}:/data" floorplan eval --images /data/images --gt /data/masks --ckpt baseline --out /data/baseline
+```
+
+Если результаты `solve` уже лежат в `output`, их можно оценить без запуска моделей. Для одного плана `flat.png` оставьте в `masks` только соответствующий эталон `flat.png`. Каждый лишний эталон без предсказания будет сравниваться с пустой маской.
+
+```bash
 docker run --rm -v "${PWD}:/data" floorplan eval --masks /data/output --gt /data/masks --out /data/saved
 ```
 
-Первая команда сохраняет результат в `output`. Вторая читает `*_mask.png`, `*_geometry.json` и `*_review.json`, восстанавливает стадии `raw`, `clean`, `vec` без запуска моделей и пишет отчёт в `saved/report.json`. В зачёт идёт растеризованная геометрия `vec`. Можно также передать в `--masks` папку готовых масок в формате `eval_s.py`.
+В файле `report.json` из каталога `--out` проверьте, что `stage = vec`, `n_plans` совпадает с размером выборки, `missing = 0`, а список `failures` пуст. Метрики отдельных планов записаны в `per_plan.csv`.
 
-Для оценки всего набора с запуском моделей используйте папки `images` и `masks` с совпадающими именами планов.
+Для поднабора укажите `--split` и `--part`. Чтобы сохранить индексные маски, добавьте `--save-preds` к запуску с `--images` и используйте новый каталог `--out`. Папку этих масок можно передать в `--masks` вместо папки результатов `solve`.
 
-```bash
-docker run --rm -v "${PWD}:/data" floorplan eval --images /data/images --gt /data/masks
-```
+### Воспроизведение оценки
 
-Отчёт сохраняется в `eval_s_out`. Параметр `--ckpt baseline` выбирает бейзлайн. Для каждого запуска с `--save-preds` задавайте отдельный `--out`. При оценке сохранённых результатов каждый эталон без предсказания учитывается как пустая маска. Для поднабора укажите `--split` и `--part` или поместите в `masks` только нужные эталоны.
+<details>
+<summary>Пересчитать результаты на test по архивам предсказаний без запуска моделей</summary>
 
-## Сборка архива
-
-Исходники Raster2Seq уже включены в репозиторий в `vendor/raster2seq/`. Для сборки скачайте веса CubiCasa5K и запустите команды из корня проекта. Скрипт проверяет контрольные суммы весов и сохраняет EMA-тензоры для инференса. Лицензии и ссылки на исходные модели входят в архив.
+Поместите 400 эталонных масок в `src/plans_dataset/test/masks/`. Из корня репозитория на macOS или Linux выполните команды ниже. Скрипту подготовки нужны новые каталоги, поэтому `mktemp` выделяет отдельную папку для каждого запуска.
 
 ```bash
-curl -fL https://huggingface.co/haopt/Raster2Seq/resolve/main/cubicasa5k/checkpoint.pth -o /tmp/floorplan_raster2seq_cubicasa5k.pth
-python3 build_pipeline.py --raster-checkpoint /tmp/floorplan_raster2seq_cubicasa5k.pth
+python3 -m pip install -r requirements.txt
+mkdir -p archive
+run=$(mktemp -d archive/recheck_XXXXXX)
+python3 experiments/prepare_customer_masks.py deliverables/ensemble_768/test_predictions.zip --out "$run/ensemble"
+python3 experiments/prepare_customer_masks.py deliverables/ensemble_768/baseline_test_predictions.zip --baseline --out "$run/baseline"
+python3 experiments/eval_s.py --gt src/plans_dataset/test/masks --masks "$run/ensemble" --out "$run/results_ensemble"
+python3 experiments/eval_s.py --gt src/plans_dataset/test/masks --masks "$run/baseline" --out "$run/results_baseline"
 ```
 
-## Воспроизведение оценки
+В отчёте `raw` — исходная маска, `clean` — маска после заделки разрывов, `vec` — растеризованная геометрия из JSON.
 
-Для повторной оценки разместите эталонные маски в `src/plans_dataset/test/masks/`. Индексные PNG для каждой стадии готовятся из сохранённых архивов предсказаний. Скрипт заказчика хранится в репозитории. [Код оценки](experiments/eval_s.py)
+[Аудит пересечений](deliverables/overlap_audit.json) выявил два точных совпадения RGB с обучающей выборкой. На оставшихся 398 планах теста итоговый балл S на стадии `vec` составил 66,66 из 100 у ансамбля и 49,93 из 100 у бейзлайна. Для пересчёта добавьте к обеим командам `eval_s.py` параметр `--split deliverables/ensemble_768/test_without_exact_rgb_matches.json` и укажите отдельные пути `--out`.
+
+</details>
+
+## Дополнительные инструкции
+
+### Сборка из исходников
+
+**Для локального запуска из Git подготовьте веса Raster2Seq до первого вызова `solve.py`.** Они исключены из Git, и без них обработка прервётся на первом плане, которому потребуется эта модель. В Docker и готовом архиве веса уже есть.
+
+На macOS или Linux выполните команды из корня репозитория в окружении Python 3.9.
 
 ```bash
-python3 experiments/prepare_customer_masks.py deliverables/ensemble_768/test_predictions.zip --out archive/customer_recheck/ensemble
-python3 experiments/prepare_customer_masks.py deliverables/ensemble_768/baseline_test_predictions.zip --baseline --out archive/customer_recheck/baseline
-python3 experiments/eval_s.py --gt src/plans_dataset/test/masks --masks archive/customer_recheck/ensemble --out archive/customer_recheck/results_ensemble
-python3 experiments/eval_s.py --gt src/plans_dataset/test/masks --masks archive/customer_recheck/baseline --out archive/customer_recheck/results_baseline
+python3 -m pip install -r requirements.txt
+mkdir -p archive
+curl -fL --retry 5 -C - https://huggingface.co/haopt/Raster2Seq/resolve/main/cubicasa5k/checkpoint.pth -o archive/raster2seq.pth
+python3 build_pipeline.py --raster-checkpoint archive/raster2seq.pth
 ```
 
-| Вариант | Исходная маска `raw` | После заделки `clean` | Геометрия `vec` |
-|---|---:|---:|---:|
-| Бейзлайн U‑Net 512 | 59,83 | 59,83 | 49,75 |
-| Финальный ансамбль | 70,46 | 70,54 | **66,54** |
+Скрипт проверяет контрольные суммы, сохраняет веса в `models/raster2seq/cubicasa5k_ema.pt` и создаёт `deliverables/ensemble_768/inference_bundle.zip`. После сборки можно выполнить `python3 solve.py flat.png --out output` из корня проекта. Архив исключён из Git и при `git pull` не обновляется.
 
-Скрипт заказчика берёт в зачёт `vec`, маску, растеризованную из итогового JSON. На 398 планах без двух точных совпадений RGB с train результат составляет **66,66** у ансамбля и **49,93** у бейзлайна. Для воспроизведения этого среза добавьте к обеим командам оценки `--split deliverables/ensemble_768/test_without_exact_rgb_matches.json`. [Отчёт и протокол](documentation/report.md) · [Аудит пересечений](deliverables/overlap_audit.json)
+### Запуск бейзлайна U-Net 512
 
-Для ранних прогонов с одними агрегатами в журнале приведена локальная оценка (mIoU и F1 проёмов считались по пикселям маски сегментации, границы — с допуском 2 пикселя исходного изображения, полнота комнат — по полигонам).
-
-### Источники и лицензии
-
-U‑Net и PIDNet‑S дообучены на локальной адаптации CubiCasa5K. Исходники PIDNet и Raster2Seq входят в репозиторий с лицензиями MIT. Веса Raster2Seq CubiCasa5K под CC BY-NC 4.0 загружаются из источника авторов при сборке. Подготовленный чекпойнт и архив инференса исключены из Git. [Лицензия CubiCasa5K](https://github.com/CubiCasa/CubiCasa5k/blob/master/LICENSE) · [Лицензия PIDNet](experiments/vendor_pidnet/pidnet_license.txt) · [Лицензия кода Raster2Seq](vendor/raster2seq/LICENSE) · [Лицензия весов Raster2Seq](vendor/raster2seq/LICENSE-CHECKPOINTS) · [Публикация весов](https://huggingface.co/haopt/Raster2Seq)
-
-## Маска для одного изображения
-
-Нужны Python, PyTorch, NumPy, Pillow и OpenCV. Запустите скрипт из корня проекта.
+Для отдельного запуска бейзлайна из корня репозитория с установленными зависимостями используйте `predict.py`. Для финального ансамбля используйте `solve.py`.
 
 ```bash
-python3 predict.py plan.png
+python3 predict.py flat.png --output flat_mask.png --geometry flat_geometry.json
 ```
 
-Скрипт загружает обученную U‑Net из `models/unet_baseline/baseline_weighted_ce.pt` и сохраняет `plan_mask.png` рядом с исходным изображением. Поддерживаются PNG и JPEG. Цветная маска имеет исходный размер изображения. Палитра задаёт чёрный фон, голубые помещения, жёлтые стены, фиолетовые двери и зелёные окна.
+## Материалы проекта
 
-Параметр `--output` задаёт путь к маске.
+- [Отчёт](documentation/report.md) · [Валидация и диагностика геометрии](documentation/validation.md) · [Метрики валидации в JSON](deliverables/ensemble_768/customer_validation_metrics.json)
+- [Предсказания ансамбля](deliverables/ensemble_768/test_predictions.zip) · [Предсказания бейзлайна](deliverables/ensemble_768/baseline_test_predictions.zip)
+- [Сравнение архитектур](documentation/architecture_experiments.md) · [Журнал экспериментов](documentation/experiment_log.md)
+- [Анализ данных](notebooks/01_EDA.ipynb) · [Обучение бейзлайна](notebooks/02_Baseline.ipynb)
 
-```bash
-python3 predict.py plan.jpg --output result.png
-```
+## Источники и лицензии
 
-## Маска и геометрия
-
-Чтобы сохранить ещё и геометрию, передайте `--geometry`.
-
-```bash
-python3 predict.py plan.png --geometry plan_geometry.json
-```
-
-JSON содержит `plan_id`, `width`, `height`, `rooms`, `walls` и `openings`. Координаты заданы в исходных пикселях, начало координат в левом верхнем углу. У помещения есть замкнутый полигон, список отверстий и площадь в пикселях². Стена задана осью и оценкой толщины. Проём содержит тип, полигон, ось и `wall_id`. Значение `null` у `wall_id` означает, что автоматическая привязка требует проверки.
-
-Обучение исходной U‑Net описано в [ноутбуке бейзлайна](notebooks/02_Baseline.ipynb). Сравнение архитектур приведено в [журнале экспериментов](documentation/experiment_log.md).
+U-Net и PIDNet-S обучены на локальной адаптации [CubiCasa5K](https://github.com/CubiCasa/CubiCasa5k/blob/master/LICENSE). Исходный код [PIDNet](experiments/vendor_pidnet/pidnet_license.txt) и [Raster2Seq](vendor/raster2seq/LICENSE) распространяется по лицензии MIT. [Веса Raster2Seq](https://huggingface.co/haopt/Raster2Seq) опубликованы на условиях [CC BY-NC 4.0](vendor/raster2seq/LICENSE-CHECKPOINTS). Версии пакетов Docker закреплены в [constraints-docker.txt](constraints-docker.txt).
