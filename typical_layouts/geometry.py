@@ -1,6 +1,7 @@
 """Нормализация, строгая проверка и перенос геометрии в систему координат входа."""
 from copy import deepcopy
 from dataclasses import dataclass
+from math import ceil
 
 import cv2
 import numpy as np
@@ -16,6 +17,7 @@ DETAIL_SCALE = np.diag([(DETAIL_SIDE - 1) / (SIDE - 1)] * 2 + [1.])
 class Normalized:
     ink: np.ndarray
     matrix: np.ndarray  # исходное изображение -> квадрат SIDE x SIDE
+    detail: np.ndarray = None  # существующий детальный растр (если доступен)
 
 
 @dataclass
@@ -47,7 +49,9 @@ def normalize(image):
     normalized = cv2.warpAffine(ink, matrix[:2], (SIDE, SIDE), flags=cv2.INTER_NEAREST)
     if normalized.sum() < 50:
         return None
-    return Normalized(normalized, matrix)
+    detail = cv2.warpAffine(ink, (DETAIL_SCALE @ matrix)[:2],
+                            (DETAIL_SIDE, DETAIL_SIDE), flags=cv2.INTER_NEAREST)
+    return Normalized(normalized, matrix, detail)
 
 
 
@@ -55,6 +59,18 @@ def detail_ink(image, normalized):
     """Бинарный растр для проверки мелких деталей в той же системе координат."""
     return cv2.warpAffine(image_ink(image), (DETAIL_SCALE @ normalized.matrix)[:2],
                           (DETAIL_SIDE, DETAIL_SIDE), flags=cv2.INTER_NEAREST)
+
+
+def different_scale(reference, query):
+    """Заметное изменение дискретизации; погрешность рамки не считается масштабом."""
+    ratio = reference.matrix[0, 0] / query.matrix[0, 0]
+    return ratio > 1.08 or ratio < 1 / 1.08
+
+
+def pooled_ink(detail):
+    """Агрегация детальных штрихов вместо выборки одного пикселя (только для совмещения)."""
+    occupancy = cv2.resize(detail.astype(np.float32), (SIDE, SIDE), interpolation=cv2.INTER_AREA)
+    return (occupancy > .10).astype(np.uint8)
 
 
 def structural_change(reference_ink, reference, query_ink, query, geometry, match):
@@ -97,8 +113,16 @@ def structural_change(reference_ink, reference, query_ink, query, geometry, matc
         return cv2.boxFilter((pixels & region).astype(np.float32), -1, (24, 24),
                              normalize=False, borderType=cv2.BORDER_CONSTANT)
 
-    # Допуск 2 пикселя на сетке 1024 для поворота/масштаба.
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    # На сетке 1024 исходный пиксель низкого разрешения может покрывать
+    # сразу несколько пикселей. Для изменённого масштаба учитываем этот
+    # шаг дискретизации, но ограничиваем допуск, чтобы не скрыть проёмы.
+    scaled = different_scale(reference, query)
+    radius, density_radius = 2, 1
+    if scaled:
+        step = DETAIL_SCALE[0, 0] * max(reference.matrix[0, 0], query.matrix[0, 0])
+        radius = min(4, max(2, ceil(.65 * step)))
+        density_radius = min(3, max(1, ceil(.5 * step)))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1,) * 2)
     count_a, count_b = local_count(first), local_count(second)
     missing = local_count(first & (1 - cv2.dilate(second, kernel)))
     added = local_count(second & (1 - cv2.dilate(first, kernel)))
@@ -106,6 +130,12 @@ def structural_change(reference_ink, reference, query_ink, query, geometry, matc
     # дополнительно отличает заполненный стеной оконный проём от тонких штрихов.
     changed = ((missing >= 8) & (missing > .15 * count_a)) | ((added >= 8) & (added > .15 * count_b))
     density = np.abs(count_a - count_b)
+    if scaled:
+        # Изменение толщины в пределах дискретизации допускается, но
+        # плотность за пределами этой полосы остаётся признаком изменения.
+        border = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * density_radius + 1,) * 2)
+        density = np.maximum(count_a - local_count(cv2.dilate(second, border)),
+                             count_b - local_count(cv2.dilate(first, border)))
     changed |= (density >= 36) & (density > .22 * np.maximum(count_a, count_b))
     return bool(changed.any())
 
@@ -172,19 +202,22 @@ def feature_transform(source, target):
 
 def align(reference, query, threshold=0.965, local_threshold=0.80):
     """Найти единственное надёжное подобие; при сомнении вернуть None."""
+    source, target = reference.ink, query.ink
+    if different_scale(reference, query) and reference.detail is not None and query.detail is not None:
+        source, target = pooled_ink(reference.detail), pooled_ink(query.detail)
     candidates = []
     for orientation in orientations():
-        rotated = warp(reference.ink, orientation)
-        score, local = compare(rotated, query.ink)
+        rotated = warp(source, orientation)
+        score, local = compare(rotated, target)
         candidates.append((score, local, orientation))
     # ORB необязательно: ортогональные ориентации уже покрывают типичные повороты сканов.
     if not any(score >= threshold and local >= local_threshold for score, local, _ in candidates):
         mirror = np.array([[-1, 0, SIDE - 1], [0, 1, 0], [0, 0, 1]], dtype=float)
         for initial in (np.eye(3), mirror):
-            feature = feature_transform(warp(reference.ink, initial), query.ink)
+            feature = feature_transform(warp(source, initial), target)
             if feature is not None:
                 transform = feature @ initial
-                score, local = compare(warp(reference.ink, transform), query.ink)
+                score, local = compare(warp(source, transform), target)
                 candidates.append((score, local, transform))
     passed = sorted((item for item in candidates if item[0] >= threshold and item[1] >= local_threshold),
                     key=lambda item: (item[0], item[1]), reverse=True)

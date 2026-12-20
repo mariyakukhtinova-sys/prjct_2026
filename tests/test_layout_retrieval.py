@@ -232,10 +232,55 @@ class Tests(unittest.TestCase):
         self.settings['database']['auto_enroll'] = False
         for i, modified in enumerate((image.transpose(Image.Transpose.ROTATE_90),
                                       image.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
-                                      image.resize((768, 768), Image.Resampling.NEAREST))):
+                                      image.resize((768, 768), Image.Resampling.NEAREST),
+                                      image.resize((768, 768), Image.Resampling.BILINEAR))):
             query = self.root / f'positive_{i}.png'
             modified.save(query)
             self.assertEqual(self.run_plan(query)['route'], 'template')
+
+    def test_low_resolution_rotation_and_scale_with_all_walls(self):
+        def complete_geometry(stem, size):
+            g = fake_geometry(stem, size)
+            lines = [
+                [[20, 20], [210, 20], [210, 170], [20, 170], [20, 20]],
+                [[100, 20], [100, 115]], [[20, 115], [100, 115]],
+                [[100, 140], [210, 140]], [[158, 20], [158, 60]],
+            ]
+            g['walls'] = [{'id': f'wall_{i}', 'geometry': {'centerline': line, 'width_px': 4}}
+                          for i, line in enumerate(lines, 1)]
+            return g
+
+        self.geometry_builder = complete_geometry
+        self.run_plan()
+        self.run_plan(mark_verified=True)
+        self.settings['database']['auto_enroll'] = False
+        query = self.root / 'scaled_rotated.png'
+        transformed(plan()).save(query)
+        self.assertEqual(self.run_plan(query)['route'], 'template')
+
+    def test_scaled_structural_changes_still_use_fallback(self):
+        image = detailed_plan()
+        image.save(self.img)
+        self.geometry_builder = detailed_geometry
+        self.run_plan()
+        self.run_plan(mark_verified=True)
+        self.settings['database']['auto_enroll'] = False
+        for change in ('removed', 'inserted', 'moved', 'partition'):
+            with self.subTest(change=change):
+                modified = image.copy()
+                draw = ImageDraw.Draw(modified)
+                if change in ('removed', 'moved'):
+                    draw.rectangle((477, 192, 486, 215), fill='black')
+                if change in ('inserted', 'moved'):
+                    window(draw, 230)
+                if change == 'partition':
+                    draw.rectangle((217, 340, 223, 352), fill='white')
+                query = self.root / (change + '.png')
+                modified.resize((768, 768), Image.Resampling.BILINEAR).save(query)
+                info = self.run_plan(query)
+                self.assertEqual(info['route'], 'fallback')
+                if change == 'removed':
+                    self.assertFalse(read_json(artifacts(self.out, query.stem)['geometry'])['openings'])
 
     def test_legacy_reference_requires_detail_and_can_be_refreshed(self):
         self.run_plan()
@@ -332,10 +377,47 @@ class Tests(unittest.TestCase):
             with self.subTest(flag=flag), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 main(['solve', str(self.img), '--evaluate', flag, '--db', str(self.db)])
 
+    def test_evaluation_rgb_overlap_uses_only_current_solver_version(self):
+        from typical_layouts.__main__ import main
+        version = solver_version(self.config)
+        self.encoder.version = 'test-encoder'
+        query = self.root / 'query.png'
+        transformed(plan()).save(query)
+        self.run_plan(query, solver_version='old')
+
+        def evaluate(image, name):
+            out = self.root / name
+            with patch('typical_layouts.__main__.Encoder', return_value=self.encoder), \
+                 patch('typical_layouts.__main__.solve',
+                       side_effect=lambda *a, **kw: solve(*a, **kw, solver=self.fake_solver)), \
+                 redirect_stdout(StringIO()):
+                self.assertEqual(main(['solve', str(image), '--evaluate', '--db', str(self.db),
+                                       '--out', str(out), '--config', str(self.config)]), 0)
+            return read_json(out / 'evaluation.json')
+
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+            evaluate(query, 'old_only')
+        self.run_plan(solver_version=version)
+        report = evaluate(query, 'mixed')
+        self.assertEqual(len(report['catalog']), 2)
+        self.assertTrue(report['catalog_unchanged'])
+        self.assertFalse(report['examples'][0]['train_rgb_overlap'])
+        self.assertEqual(report['routes_without_train_rgb_overlap'], {'fallback': 1})
+        report = evaluate(self.img, 'current_only')
+        self.assertTrue(report['examples'][0]['train_rgb_overlap'])
+        self.assertEqual(report['routes_without_train_rgb_overlap'], {})
+        self.run_plan(query, solver_version=version)
+        report = evaluate(query, 'both')
+        self.assertEqual(len(report['catalog']), 3)
+        self.assertTrue(report['examples'][0]['train_rgb_overlap'])
+        self.assertEqual(report['routes'], {'exact': 1})
+        self.assertEqual(report['routes_without_train_rgb_overlap'], {})
+
     def test_evaluation_detects_persisted_catalog_change(self):
         from typical_layouts.__main__ import main
         version = solver_version(self.config)
-        info = self.run_plan(solver_version=version)
+        self.run_plan(solver_version=version)
+        info = self.run_plan(solver_version='old')
         self.encoder.version = 'test-encoder'
 
         def unexpected_write(*args, **kwargs):

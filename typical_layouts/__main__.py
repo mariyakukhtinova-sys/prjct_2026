@@ -88,7 +88,7 @@ def main(argv=None):
             manifest = catalog.manifest()
             if not any(row['solver_version'] == version for row in manifest):
                 parser.error('--evaluate требует заранее наполненного каталога train текущей версии')
-            train_hashes = {row['image_hash'] for row in manifest}
+            train_hashes = {row['image_hash'] for row in manifest if row['solver_version'] == version}
         for image in images:
             relative = image.relative_to(root)
             output = args.out / relative.parent
