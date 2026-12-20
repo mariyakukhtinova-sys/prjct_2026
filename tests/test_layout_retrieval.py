@@ -284,6 +284,14 @@ class Tests(unittest.TestCase):
     def test_evaluation_is_read_only_and_order_independent(self):
         from typical_layouts.__main__ import main
         version = solver_version(self.config)
+        # Реалистичный CLS-вектор: Qdrant COSINE может повторно нормализовать
+        # его в памяти при поиске (в отличие от единичного FakeEncoder).
+        vector = np.random.default_rng(42).normal(size=384).astype(np.float32)
+        vector = (vector / np.linalg.norm(vector)).tolist()
+        class DenseEncoder(FakeEncoder):
+            def __call__(self, _ink):
+                return vector.copy()
+        self.encoder = DenseEncoder()
         self.run_plan(solver_version=version)
         self.run_plan(mark_verified=True, solver_version=version)
         self.encoder.version = 'test-encoder'
@@ -323,6 +331,27 @@ class Tests(unittest.TestCase):
         for flag in ('--auto-enroll', '--mark-verified'):
             with self.subTest(flag=flag), redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 main(['solve', str(self.img), '--evaluate', flag, '--db', str(self.db)])
+
+    def test_evaluation_detects_persisted_catalog_change(self):
+        from typical_layouts.__main__ import main
+        version = solver_version(self.config)
+        info = self.run_plan(solver_version=version)
+        self.encoder.version = 'test-encoder'
+
+        def unexpected_write(*args, **kwargs):
+            result = solve(*args, **kwargs, solver=self.fake_solver)
+            # Имитируем ошибку, при которой запись всё же меняется в Qdrant.
+            catalog = args[2]
+            catalog.client.set_payload(catalog.collection, {'layout_name': 'changed'},
+                                       points=[info['reference_id']], wait=True)
+            return result
+
+        with patch('typical_layouts.__main__.Encoder', return_value=self.encoder), \
+             patch('typical_layouts.__main__.solve', side_effect=unexpected_write), \
+             redirect_stdout(StringIO()), self.assertRaisesRegex(RuntimeError, 'Каталог изменился'):
+            main(['solve', str(self.img), '--evaluate', '--db', str(self.db),
+                  '--out', str(self.out), '--config', str(self.config)])
+        self.assertFalse(read_json(self.out / 'evaluation.json')['catalog_unchanged'])
 
     def test_missing_rights_for_typical_dataset_skips_enrollment(self):
         result = self.run_plan(metadata={'is_typical': True})

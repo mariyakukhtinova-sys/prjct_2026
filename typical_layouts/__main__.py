@@ -114,16 +114,19 @@ def main(argv=None):
                     raise
                 failures.append({'file': relative.as_posix(), 'error': str(exc)})
                 print(json.dumps(failures[-1], ensure_ascii=False), flush=True)
-        if args.evaluate:
+    if args.evaluate:
+        # Qdrant COSINE нормализует векторы в памяти при запросах.
+        # Сравниваем именно сохранённые записи после повторного открытия.
+        with Catalog(settings['database']['path'], encoder.version, version) as catalog:
             unchanged = catalog.manifest() == manifest
-            args.out.mkdir(parents=True, exist_ok=True)
-            write_json(args.out / 'evaluation.json', {
-                'encoder_version': encoder.version, 'solver_version': version,
-                'settings': settings, 'catalog': manifest, 'catalog_unchanged': unchanged,
-                'routes': counts, 'routes_without_train_rgb_overlap': clean_counts,
-                'examples': evaluations, 'failures': failures})
-            if not unchanged:
-                raise RuntimeError('Каталог изменился во время оценки')
+        args.out.mkdir(parents=True, exist_ok=True)
+        write_json(args.out / 'evaluation.json', {
+            'encoder_version': encoder.version, 'solver_version': version,
+            'settings': settings, 'catalog': manifest, 'catalog_unchanged': unchanged,
+            'routes': counts, 'routes_without_train_rgb_overlap': clean_counts,
+            'examples': evaluations, 'failures': failures})
+        if not unchanged:
+            raise RuntimeError('Каталог изменился во время оценки')
     print(json.dumps({'routes': counts, 'failures': failures}, ensure_ascii=False), flush=True)
     return int(bool(failures))
 
