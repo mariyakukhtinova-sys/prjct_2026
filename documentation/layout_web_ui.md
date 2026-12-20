@@ -43,12 +43,24 @@ DINOv2 загружается лениво из кеша образа и пер�
 
 ## Запуск без Docker
 
-В подготовленном окружении проекта с доступными локальными весами:
+Сначала подготовьте исходный решатель и его веса по инструкции
+[«Сборка из исходников»](../README.md#сборка-из-исходников).
+Из корня проекта в том же окружении выполните:
 
 ```bash
-pip install -r requirements-web.txt
+python -m pip install -r requirements-retrieval.txt -r requirements-web.txt
+python -c "from typical_layouts.encoder import Encoder; Encoder().load()"
+python -c "from typical_layouts.encoder import Encoder; Encoder(local_only=True).load()"
 python -m streamlit run web_ui/app.py --server.address=127.0.0.1 --server.maxUploadSize=20
 ```
+
+Первая загрузка DINOv2 требует сети. Офлайн-запуск использует тот же кеш
+Hugging Face, что и при загрузке весов. Для проверки отключите сеть, добавьте план
+в новый каталог через интерфейс, повторно загрузите исходный файл (маршрут
+`exact`), затем его повёрнутую копию (`template` при успешном геометрическом
+совмещении). У ранее созданных каталогов необходимо
+[обновить эталоны](layout_retrieval.md#обновление-ранее-наполненного-каталога)
+для дополнительной проверки изменений стен и проёмов.
 
 ## Тесты
 
