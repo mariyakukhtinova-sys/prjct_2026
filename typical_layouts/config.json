@@ -1,0 +1,11 @@
+{
+  "database": {
+    "path": "layouts_db",
+    "auto_enroll": false
+  },
+  "top_k": 5,
+  "similarity_threshold": 0.80,
+  "geometry_threshold": 0.965,
+  "local_threshold": 0.80,
+  "allow_unverified": false
+}

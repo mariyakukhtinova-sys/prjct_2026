@@ -28,3 +28,8 @@ vendor/raster2seq/models/ops/build
 *_geometry.json
 *_overlay.png
 *_review.json
+
+layouts_db/
+layouts_eval_train/
+
+datasets/

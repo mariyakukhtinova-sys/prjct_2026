@@ -1,0 +1,2 @@
+# Устанавливается поверх floorplan-retrieval.
+streamlit==1.45.1

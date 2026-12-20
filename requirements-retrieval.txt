@@ -1,0 +1,3 @@
+# Дополнительные зависимости: устанавливаются поверх requirements.txt.
+qdrant-client==1.14.3
+transformers==4.51.3
