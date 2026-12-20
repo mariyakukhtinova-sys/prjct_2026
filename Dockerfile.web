@@ -1,0 +1,9 @@
+# Сначала: docker build -t floorplan . && docker build -f Dockerfile.retrieval -t floorplan-retrieval .
+ARG BASE_IMAGE=floorplan-retrieval:latest
+FROM ${BASE_IMAGE}
+WORKDIR /app
+COPY requirements-web.txt .
+RUN pip install -r requirements-web.txt -c constraints-docker.txt && pip check
+COPY web_ui ./web_ui
+EXPOSE 8501
+ENTRYPOINT ["python", "-m", "streamlit", "run", "web_ui/app.py", "--global.developmentMode=false", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--server.maxUploadSize=20", "--server.fileWatcherType=none", "--browser.gatherUsageStats=false"]
