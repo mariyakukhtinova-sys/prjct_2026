@@ -5,9 +5,9 @@ from pathlib import Path
 
 import cv2
 
-from .database import Catalog
+from .database import Catalog, pixels_hash
 from .encoder import Encoder, MODEL, REVISION
-from .pipeline import FINAL_CONFIG, artifacts, read_json, solve, solver_version
+from .pipeline import FINAL_CONFIG, artifacts, read_json, read_rgb, solve, solver_version, write_json
 
 DEFAULT_CONFIG = Path(__file__).with_name('config.json')
 
@@ -22,6 +22,8 @@ def main(argv=None):
     parser.add_argument('--db', type=Path)
     parser.add_argument('--auto-enroll', action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument('--allow-unverified', action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument('--evaluate', action='store_true',
+                        help='Оценка на неизменяемом каталоге train; отчёт evaluation.json')
     parser.add_argument('--mark-verified', action='store_true',
                         help='Подтвердить уже существующую запись после ручной проверки (один файл)')
     parser.add_argument('--metadata', type=Path, help='JSON-объект: относительный путь -> метаданные; необязательные _defaults')
@@ -37,6 +39,10 @@ def main(argv=None):
         settings['database']['auto_enroll'] = args.auto_enroll
     if args.allow_unverified is not None:
         settings['allow_unverified'] = args.allow_unverified
+    if args.evaluate and (settings['database']['auto_enroll'] or args.mark_verified):
+        parser.error('--evaluate несовместим с пополнением и подтверждением записей')
+    if args.evaluate and args.out.resolve().is_relative_to(Path(settings['database']['path']).resolve()):
+        parser.error('Результаты оценки должны храниться вне каталога базы')
     if args.mark_verified and (not args.input.is_file() or not settings['database']['auto_enroll']):
         parser.error('--mark-verified: нужен один файл и --auto-enroll')
     if settings['top_k'] < 1:
@@ -74,24 +80,50 @@ def main(argv=None):
         parser.error('В одном каталоге есть изображения с одинаковым stem; переименуйте их')
     encoder = Encoder(args.model, args.revision, args.local_only)
     counts, failures = {}, []
-    with Catalog(settings['database']['path'], encoder.version, solver_version(args.config),
+    clean_counts, evaluations = {}, []
+    version = solver_version(args.config)
+    with Catalog(settings['database']['path'], encoder.version, version,
                  writable=settings['database']['auto_enroll']) as catalog:
+        if args.evaluate:
+            manifest = catalog.manifest()
+            if not any(row['solver_version'] == version for row in manifest):
+                parser.error('--evaluate требует заранее наполненного каталога train текущей версии')
+            train_hashes = {row['image_hash'] for row in manifest}
         for image in images:
             relative = image.relative_to(root)
             output = args.out / relative.parent
             try:
+                if args.evaluate:
+                    digest = pixels_hash(read_rgb(image))
+                    overlap = digest in train_hashes
                 info = solve(image, output, catalog, encoder, settings, config=args.config,
                              metadata={**defaults, **metadata.get(relative.as_posix(), {})},
                              mark_verified=args.mark_verified)
                 counts[info['route']] = counts.get(info['route'], 0) + 1
+                if args.evaluate:
+                    evaluations.append({'file': relative.as_posix(), 'image_hash': digest,
+                                        'train_rgb_overlap': overlap, 'route': info['route'],
+                                        'reference_id': info.get('reference_id')})
+                    if not overlap:
+                        clean_counts[info['route']] = clean_counts.get(info['route'], 0) + 1
                 print(json.dumps({'file': relative.as_posix(), **info}, ensure_ascii=False), flush=True)
                 for path in artifacts(output, image.stem).values():
                     print(path)
             except Exception as exc:
-                if len(images) == 1:
+                if len(images) == 1 and not args.evaluate:
                     raise
                 failures.append({'file': relative.as_posix(), 'error': str(exc)})
                 print(json.dumps(failures[-1], ensure_ascii=False), flush=True)
+        if args.evaluate:
+            unchanged = catalog.manifest() == manifest
+            args.out.mkdir(parents=True, exist_ok=True)
+            write_json(args.out / 'evaluation.json', {
+                'encoder_version': encoder.version, 'solver_version': version,
+                'settings': settings, 'catalog': manifest, 'catalog_unchanged': unchanged,
+                'routes': counts, 'routes_without_train_rgb_overlap': clean_counts,
+                'examples': evaluations, 'failures': failures})
+            if not unchanged:
+                raise RuntimeError('Каталог изменился во время оценки')
     print(json.dumps({'routes': counts, 'failures': failures}, ensure_ascii=False), flush=True)
     return int(bool(failures))
 

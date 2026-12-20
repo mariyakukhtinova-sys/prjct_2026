@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from .database import pixels_hash
-from .geometry import Normalized, align, normalize, transform_geometry
+from .geometry import Normalized, align, detail_ink, normalize, structural_change, transform_geometry
 
 ROOT = Path(__file__).resolve().parents[1]
 FINAL_CONFIG = ROOT / 'deliverables/ensemble_768/solution_config.json'
@@ -76,6 +76,10 @@ def original_solver(image, out, config):
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 
 
+def detail_payload(image, normalized):
+    return {'detail_ink_png': encode_png(Image.fromarray(detail_ink(image, normalized) * 255))}
+
+
 def normalized_payload(normalized):
     return {'ink_png': encode_png(Image.fromarray(normalized.ink * 255)),
             'normalization': normalized.matrix.tolist()}
@@ -104,6 +108,7 @@ def write_exact(paths, payload, stem, info):
 def write_adapted(paths, payload, match, image, stem, info, config):
     """Сохранить тот же контракт файлов solve, не выдавая перенесённую маску за новый инференс."""
     from wall_diagnostics import overlay, wall_issues
+    from wall_repair import exterior_rooms, make_barrier
 
     geometry = transform_geometry(payload['geometry'], match.matrix, image.size, stem)
     reference_mask = np.asarray(decode_png(payload['mask_png']).convert('RGB'))
@@ -127,7 +132,10 @@ def write_adapted(paths, payload, match, image, stem, info, config):
               'single_support_openings': [opening['id'] for opening in geometry['openings']
                                           if opening.get('attachment') == 'provisional'],
               'retrieval': info}
-    preview = overlay(image, geometry, gaps, doubles, repaired)
+    # Только диагностика готовой геометрии, без повторного ремонта стен.
+    barrier = make_barrier(geometry, np.zeros(mask.shape[:2], dtype=np.uint8), 0)
+    review['rooms_open_to_exterior'] = exterior_rooms(geometry, barrier)
+    preview = overlay(image, geometry, gaps, doubles, repaired, review)
     Image.fromarray(mask).save(paths['mask'])
     preview.save(paths['overlay'])
     write_json(paths['geometry'], geometry)
@@ -174,6 +182,11 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
         if auto_enroll and permitted_metadata(metadata):
             # Не меняем оригинальную лицензию/источник уже заполненной записи при повторах.
             updates = {k: v for k, v in metadata.items() if payload.get(k) is None}
+            # Старые записи можно обновить точным повтором без инференса.
+            if not payload.get('detail_ink_png'):
+                normalized = normalize(image)
+                if normalized is not None:
+                    updates.update(detail_payload(image, normalized))
             payload = catalog.update_existing(point, updates, mark_verified)
         info = {'route': 'exact', 'reference_id': str(point.id), **summary(payload)}
         info['elapsed_seconds'] = round(time.monotonic() - started, 3)
@@ -194,18 +207,31 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
                 encoder_warning = f'{type(exc).__name__}: {exc}'
 
     passed = []
+    rejected = []
+    query_detail = None
     if vector is not None and catalog.exists():
         candidates = catalog.candidates(vector, settings['top_k'], settings['similarity_threshold'],
                                         settings['allow_unverified'])
         for candidate in candidates:
             payload = candidate.payload
-            match = align(from_payload(payload), normalized,
+            reference = from_payload(payload)
+            match = align(reference, normalized,
                           settings['geometry_threshold'], settings['local_threshold'])
             if match is not None:
                 # Полностью помещающаяся в исходный растр геометрия — обязательное условие.
                 try:
                     transform_geometry(payload['geometry'], match.matrix, image.size, image_path.stem)
                 except ValueError:
+                    continue
+                if not payload.get('detail_ink_png'):
+                    rejected.append('reference_detail_missing')
+                    continue
+                if query_detail is None:
+                    query_detail = detail_ink(image, normalized)
+                reference_detail = (np.asarray(decode_png(payload['detail_ink_png']).convert('L')) > 0).astype(np.uint8)
+                if structural_change(reference_detail, reference, query_detail, normalized,
+                                     payload['geometry'], match):
+                    rejected.append('structural_change')
                     continue
                 passed.append((candidate, match))
     passed.sort(key=lambda item: (item[1].score, item[1].local_score, item[0].score), reverse=True)
@@ -226,6 +252,8 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
     review = read_json(paths['review'])
     info = {'route': 'fallback', 'enrolled': False, 'verified': False,
             'reason': 'no_confirmed_match' if normalized is not None else 'no_catalog_or_usable_ink'}
+    if rejected:
+        info['reason'] = 'structural_change' if 'structural_change' in rejected else 'reference_detail_missing'
     if encoder_warning:
         info.update(reason='encoder_unavailable', encoder_warning=encoder_warning)
     if auto_enroll and vector is not None:
@@ -235,7 +263,7 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
                        'template_eligible': bool(geometry['rooms'] and geometry['walls']),
                        'geometry': geometry, 'review': review,
                        'mask_png': encode_file(paths['mask']), 'overlay_png': encode_file(paths['overlay']),
-                       **normalized_payload(normalized)}
+                       **normalized_payload(normalized), **detail_payload(image, normalized)}
             catalog.add(digest, vector, payload)
             info.update(enrolled=True, reference_id=catalog.point_id(digest))
         else:

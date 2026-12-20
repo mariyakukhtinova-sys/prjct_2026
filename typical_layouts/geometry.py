@@ -7,6 +7,9 @@ import numpy as np
 
 SIDE = 384
 MARGIN = 12
+# Эмбеддинг и основное совмещение остаются на 384; мелкие проёмы проверяем отдельно.
+DETAIL_SIDE = 1024
+DETAIL_SCALE = np.diag([(DETAIL_SIDE - 1) / (SIDE - 1)] * 2 + [1.])
 
 
 @dataclass
@@ -22,12 +25,18 @@ class Match:
     local_score: float
 
 
-def normalize(image):
-    """Выделить тёмные линии, удалить белые поля и масштабировать без искажения пропорций."""
+def image_ink(image):
+    """Бинаризация без масштабирования."""
     gray = cv2.cvtColor(np.asarray(image.convert('RGB')), cv2.COLOR_RGB2GRAY)
     _, ink = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
     if ink.mean() > 0.5:
         ink = 1 - ink
+    return ink
+
+
+def normalize(image):
+    """Выделить тёмные линии, удалить белые поля и масштабировать без искажения пропорций."""
+    ink = image_ink(image)
     x, y, w, h = cv2.boundingRect(ink)
     if min(w, h) < 8 or int(ink.sum()) < 50:
         return None
@@ -40,6 +49,65 @@ def normalize(image):
         return None
     return Normalized(normalized, matrix)
 
+
+
+def detail_ink(image, normalized):
+    """Бинарный растр для проверки мелких деталей в той же системе координат."""
+    return cv2.warpAffine(image_ink(image), (DETAIL_SCALE @ normalized.matrix)[:2],
+                          (DETAIL_SIDE, DETAIL_SIDE), flags=cv2.INTER_NEAREST)
+
+
+def structural_change(reference_ink, reference, query_ink, query, geometry, match):
+    """Изменения штрихов вдоль стен и проёмов в обе стороны.
+
+    Проверяем локальную долю добавленных/исчезнувших линий с допуском на
+    дискретизацию, а также изменение плотности (заполнение тонкой щели).
+    Полосы стен охватывают и места, где на эталоне проёма ещё нет.
+    Эвристика консервативна: при сомнении лучше повторный инференс.
+    """
+    if reference_ink.shape != (DETAIL_SIDE, DETAIL_SIDE):
+        return True
+    query_matrix = DETAIL_SCALE @ query.matrix
+    source_to_query = query_matrix @ match.matrix
+    alignment = source_to_query @ np.linalg.inv(DETAIL_SCALE @ reference.matrix)
+    first = cv2.warpAffine(reference_ink, alignment[:2], (DETAIL_SIDE, DETAIL_SIDE),
+                           flags=cv2.INTER_NEAREST)
+    second = query_ink
+    region = np.zeros_like(second)
+
+    def coordinates(points):
+        arr = np.asarray(points, dtype=float)
+        return np.rint(arr @ source_to_query[:2, :2].T + source_to_query[:2, 2]).astype(np.int32)
+
+    scale = np.linalg.norm(source_to_query[:2, 0])
+    for wall in geometry['walls']:
+        shape = wall['geometry']
+        width = max(1, round(float(shape['width_px']) * scale))
+        cv2.polylines(region, [coordinates(shape['centerline'])], False, 1, width + 10)
+    openings = np.zeros_like(region)
+    for opening in geometry['openings']:
+        cv2.fillPoly(openings, [coordinates(opening['geometry']['polygon'])], 1)
+    region |= cv2.dilate(openings, np.ones((11, 11), np.uint8))
+    if not region.any():
+        return True
+
+    # Окна 24x24 перекрываются (центр в каждом пикселе): изменения, попавшие
+    # на границу плиток старой метрики, больше не усредняются большим участком.
+    def local_count(pixels):
+        return cv2.boxFilter((pixels & region).astype(np.float32), -1, (24, 24),
+                             normalize=False, borderType=cv2.BORDER_CONSTANT)
+
+    # Допуск 2 пикселя на сетке 1024 для поворота/масштаба.
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    count_a, count_b = local_count(first), local_count(second)
+    missing = local_count(first & (1 - cv2.dilate(second, kernel)))
+    added = local_count(second & (1 - cv2.dilate(first, kernel)))
+    # По отдельности отслеживаем потерю и появление линии. Плотность
+    # дополнительно отличает заполненный стеной оконный проём от тонких штрихов.
+    changed = ((missing >= 8) & (missing > .15 * count_a)) | ((added >= 8) & (added > .15 * count_b))
+    density = np.abs(count_a - count_b)
+    changed |= (density >= 36) & (density > .22 * np.maximum(count_a, count_b))
+    return bool(changed.any())
 
 def orientations():
     """Восемь ортогональных поворотов и отражений относительно центра квадрата."""

@@ -1,5 +1,6 @@
 """Локальная Qdrant: эмбеддинги, геометрия, метаданные и кеш артефактов."""
 import hashlib
+import json
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
@@ -57,6 +58,25 @@ class Catalog:
         return self.client.query_points(self.collection, query=vector, limit=limit,
                                         query_filter=models.Filter(must=conditions),
                                         score_threshold=threshold, with_payload=True).points
+
+    def manifest(self):
+        """Снимок состава и содержимого локального каталога для воспроизводимой оценки."""
+        if not self.exists():
+            return []
+        rows, offset = [], None
+        while True:
+            points, offset = self.client.scroll(self.collection, limit=16, offset=offset,
+                                                with_payload=True, with_vectors=True)
+            for point in points:
+                payload = point.payload
+                raw = json.dumps([payload, point.vector], sort_keys=True, ensure_ascii=False).encode('utf-8')
+                rows.append({'id': str(point.id), 'image_hash': payload.get('image_hash'),
+                             'encoder_version': payload.get('encoder_version'),
+                             'solver_version': payload.get('solver_version'),
+                             'content_sha256': hashlib.sha256(raw).hexdigest()})
+            if offset is None:
+                break
+        return sorted(rows, key=lambda row: row['id'])
 
     def add(self, digest, vector, payload):
         if not self.writable:
