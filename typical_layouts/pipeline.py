@@ -77,7 +77,10 @@ def original_solver(image, out, config):
 
 
 def detail_payload(image, normalized):
-    return {'detail_ink_png': encode_png(Image.fromarray(detail_ink(image, normalized) * 255))}
+    detail = normalized.detail
+    if detail is None:
+        detail = detail_ink(image, normalized)
+    return {'detail_ink_png': encode_png(Image.fromarray(detail * 255))}
 
 
 def normalized_payload(normalized):
@@ -87,7 +90,10 @@ def normalized_payload(normalized):
 
 def from_payload(payload):
     ink = (np.asarray(decode_png(payload['ink_png']).convert('L')) > 0).astype(np.uint8)
-    return Normalized(ink, np.asarray(payload['normalization'], dtype=float))
+    detail = None
+    if payload.get('detail_ink_png'):
+        detail = (np.asarray(decode_png(payload['detail_ink_png']).convert('L')) > 0).astype(np.uint8)
+    return Normalized(ink, np.asarray(payload['normalization'], dtype=float), detail)
 
 
 def summary(payload):
@@ -208,7 +214,6 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
 
     passed = []
     rejected = []
-    query_detail = None
     if vector is not None and catalog.exists():
         candidates = catalog.candidates(vector, settings['top_k'], settings['similarity_threshold'],
                                         settings['allow_unverified'])
@@ -226,10 +231,7 @@ def solve(image_path, out, catalog, encoder, settings, *, config=FINAL_CONFIG, m
                 if not payload.get('detail_ink_png'):
                     rejected.append('reference_detail_missing')
                     continue
-                if query_detail is None:
-                    query_detail = detail_ink(image, normalized)
-                reference_detail = (np.asarray(decode_png(payload['detail_ink_png']).convert('L')) > 0).astype(np.uint8)
-                if structural_change(reference_detail, reference, query_detail, normalized,
+                if structural_change(reference.detail, reference, normalized.detail, normalized,
                                      payload['geometry'], match):
                     rejected.append('structural_change')
                     continue

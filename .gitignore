@@ -25,5 +25,6 @@ __pycache__/
 
 # Локальная векторная база
 /layouts_db/
+/layouts_eval_train/
 
 /datasets/

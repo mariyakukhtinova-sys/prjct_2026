@@ -30,5 +30,6 @@ vendor/raster2seq/models/ops/build
 *_review.json
 
 layouts_db/
+layouts_eval_train/
 
 datasets/
