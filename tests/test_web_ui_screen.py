@@ -23,7 +23,7 @@ class ScreenTests(TestCase):
         self.assertFalse(self.app.exception)
         self.assertEqual(self.app.title[0].value, "Распознавание планировок")
         self.assertTrue(self.app.button[0].disabled)
-        self.assertEqual([box.value for box in self.app.checkbox], [False, False])
+        self.assertEqual([box.value for box in self.app.checkbox], [False])
         self.assertEqual(self.app.slider[0].value, 0.8)
         self.app.checkbox[0].check().run()
         self.assertFalse(self.app.exception)
@@ -43,7 +43,7 @@ class ScreenTests(TestCase):
 
             def process(self, image, filename, **kwargs):
                 self.calls += 1
-                return Result(filename, image, {"route": "template", "verified": True,
+                return Result(filename, image, {"route": "template", "verified": False,
                                                 "elapsed_seconds": 0.9, "similarity": 0.99,
                                                 "geometry_score": 1.0, "local_geometry_score": 1.0},
                               {"overlay": data, "mask": data, "geometry": b"{}", "review": b"{}"}, 100)
@@ -57,6 +57,7 @@ class ScreenTests(TestCase):
             self.assertFalse(self.app.exception)
             self.assertEqual(self.app.metric[0].value, "Найден эталон")
             self.assertEqual(self.app.metric[2].value, "100")
+            self.assertFalse(self.app.warning)
             self.assertEqual(len(self.app.get("download_button")), 4)
             self.app.run()
             self.assertFalse(self.app.exception)

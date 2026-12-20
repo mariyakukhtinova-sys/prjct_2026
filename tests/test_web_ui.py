@@ -64,16 +64,16 @@ class WebProcessorTests(unittest.TestCase):
         self.assertEqual(self.calls, 1)
         self.assertEqual(json.loads(exact.files["geometry"])["plan_id"], "copy")
 
-        query = self.processor.process(as_png(transformed(plan())), "rotated.png",
-                                       allow_unverified=True)
+        query = self.processor.process(as_png(transformed(plan())), "rotated.png")
         self.assertEqual(query.info["route"], "template")
+        self.assertFalse(query.info["verified"])
         self.assertEqual(query.info["reference_id"], first.info["reference_id"])
         self.assertEqual(json.loads(query.files["geometry"])["width"], 340)
         self.assertEqual(self.calls, 1)
 
         changed = plan()
         ImageDraw.Draw(changed).line((130, 65, 130, 140), fill="black", width=4)
-        unknown = self.processor.process(as_png(changed), "changed.png", allow_unverified=True)
+        unknown = self.processor.process(as_png(changed), "changed.png")
         self.assertEqual(unknown.info["route"], "fallback")
         self.assertEqual(unknown.count, 1)
         self.assertEqual(self.calls, 2)

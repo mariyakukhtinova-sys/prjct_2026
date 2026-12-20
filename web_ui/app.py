@@ -25,8 +25,6 @@ with st.sidebar:
     st.header("Настройки")
     auto_enroll = st.checkbox("Пополнять каталог", value=settings["database"]["auto_enroll"],
                              help="Сохранить новую планировку и её геометрию, если совпадение не найдено.")
-    allow_unverified = st.checkbox("Использовать непроверенные эталоны", value=settings["allow_unverified"],
-                                  help="Для демонстрации. Сохранённая геометрия может содержать ошибки.")
     threshold = st.slider("Порог косинусного сходства", 0.0, 1.0,
                           float(settings["similarity_threshold"]), step=0.01,
                           help="Это сходство эмбеддингов, а не вероятность. Геометрические пороги остаются обязательными.")
@@ -63,7 +61,6 @@ if st.button("Распознать", type="primary", disabled=not valid):
     try:
         with st.spinner("Обработка планировки…"):
             result = processor().process(data, uploaded.name, auto_enroll=auto_enroll,
-                                         allow_unverified=allow_unverified,
                                          similarity_threshold=threshold, metadata=metadata)
         st.session_state["result"] = result
         st.session_state["uploaded_name"] = uploaded.name
@@ -85,13 +82,11 @@ if valid and result is not None and result.original == data and st.session_state
         global_score.metric("Совпадение геометрии", f'{info["geometry_score"]:.3f}')
         local_score.metric("Локальное совпадение", f'{info["local_geometry_score"]:.3f}')
     if info.get("enrolled"):
-        st.success("Планировка добавлена в каталог как непроверенная.")
+        st.success("Планировка добавлена в каталог.")
     if info.get("enrollment_skipped"):
         st.warning("Запись не выполнена: проверьте источник и лицензию планировки.")
     if info.get("encoder_warning"):
         st.warning("Энкодер недоступен. Использован исходный пайплайн.")
-    if info["route"] in ("exact", "template") and not info.get("verified"):
-        st.warning("Использован непроверенный эталон. Перед применением проверьте восстановленную геометрию.")
     if info.get("layout_name"):
         st.write(f'Эталон: {info["layout_name"]}')
 

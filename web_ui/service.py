@@ -67,14 +67,16 @@ class Processor:
         self.lock = Lock()
         cv2.setNumThreads(1)
 
-    def process(self, data, filename, *, auto_enroll=False, allow_unverified=False,
+    def process(self, data, filename, *, auto_enroll=False,
                 similarity_threshold=None, metadata=None):
         """Вызвать существующий модуль без изменения его логики и формата результата."""
         name = validate_image(data, filename)
         settings = read_json(CONFIG)
         settings["database"]["path"] = str(self.db_path)
         settings["database"]["auto_enroll"] = bool(auto_enroll)
-        settings["allow_unverified"] = bool(allow_unverified)
+        # В демонстрационном веб-интерфейсе все сохранённые эталоны
+        # участвуют в поиске; геометрическая проверка остаётся обязательной.
+        settings["allow_unverified"] = True
         if similarity_threshold is not None:
             if not 0 <= similarity_threshold <= 1:
                 raise ValueError("Порог сходства должен быть от 0 до 1.")
