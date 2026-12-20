@@ -1,0 +1,14 @@
+# Сначала собрать исходный образ: docker build -t floorplan .
+# Затем: docker build -f Dockerfile.retrieval -t floorplan-retrieval .
+ARG BASE_IMAGE=floorplan:latest
+FROM ${BASE_IMAGE}
+WORKDIR /app
+COPY requirements-retrieval.txt .
+RUN pip install -r requirements-retrieval.txt -c constraints-docker.txt && pip check
+COPY typical_layouts ./typical_layouts
+# Кешируем открытые веса для работы без сети.
+ENV HF_HUB_DISABLE_XET=1
+RUN python -c "from typical_layouts.encoder import Encoder; Encoder().load()"
+# Данные и векторная БД остаются во внешнем томе.
+ENTRYPOINT ["python", "-m", "typical_layouts"]
+CMD ["--help"]
